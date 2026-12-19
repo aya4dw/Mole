@@ -31,6 +31,11 @@ fi
 # Never allow the scripted test run to trigger real sudo or Touch ID prompts.
 export MOLE_TEST_NO_AUTH=1
 
+# The suite asserts English UI strings; pin the display language so a zh host
+# locale cannot flip every rendering assertion to Chinese. Individual i18n
+# cases set MOLE_LANG explicitly.
+export MOLE_LANG="${MOLE_LANG:-en}"
+
 # Tests assert deterministic ANSI escape output. The suite runs without a
 # terminal, so lib/core/base.sh would otherwise drop color; the MOLE_TEST_NO_AUTH
 # export above is what forces it back on. Strip any NO_COLOR the developer has

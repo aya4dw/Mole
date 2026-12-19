@@ -255,7 +255,9 @@ _log_mark_section_activity() {
 
 # Log informational message
 log_info() {
-    echo -e "${BLUE}$1${NC}"
+    local _i18n_display=""
+    _mole_i18n_into _i18n_display "${1:-}"
+    echo -e "${BLUE}${_i18n_display}${NC}"
     _log_mark_section_activity
     local timestamp
     timestamp=$(get_timestamp)
@@ -267,7 +269,9 @@ log_info() {
 
 # Log success message
 log_success() {
-    echo -e "  ${GREEN}${ICON_SUCCESS}${NC} $1"
+    local _i18n_display=""
+    _mole_i18n_into _i18n_display "${1:-}"
+    echo -e "  ${GREEN}${ICON_SUCCESS}${NC} ${_i18n_display}"
     _log_mark_section_activity
     local timestamp
     timestamp=$(get_timestamp)
@@ -279,7 +283,9 @@ log_success() {
 
 # shellcheck disable=SC2329
 log_warning() {
-    echo -e "${YELLOW}$1${NC}"
+    local _i18n_display=""
+    _mole_i18n_into _i18n_display "${1:-}"
+    echo -e "${YELLOW}${_i18n_display}${NC}"
     _log_mark_section_activity
     local timestamp
     timestamp=$(get_timestamp)
@@ -302,7 +308,9 @@ log_warning_to_file() {
 
 # shellcheck disable=SC2329
 log_error() {
-    echo -e "${YELLOW}${ICON_ERROR}${NC} $1" >&2
+    local _i18n_display=""
+    _mole_i18n_into _i18n_display "${1:-}"
+    echo -e "${YELLOW}${ICON_ERROR}${NC} ${_i18n_display}" >&2
     _log_mark_section_activity
     local timestamp
     timestamp=$(get_timestamp)
@@ -661,7 +669,9 @@ print_summary_block() {
     echo ""
     echo "$divider"
     if [[ -n "$heading" ]]; then
-        echo -e "${BLUE}${heading}${NC}"
+        local _i18n_heading=""
+        _mole_i18n_into _i18n_heading "$heading"
+        echo -e "${BLUE}${_i18n_heading}${NC}"
     fi
 
     # Print details

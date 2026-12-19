@@ -449,7 +449,7 @@ probe_project_artifact_hints() {
         fi
         # In-place spinner text swap per root: a multi-second walk with a
         # static label reads as a hang, a moving path reads as progress.
-        start_section_spinner "Scanning projects · $(mole_tilde_path "$root")"
+        start_section_spinner "$(mole_t 'Scanning projects · ')$(mole_tilde_path "$root")"
         local root_projects_scanned=0
 
         if mole_purge_is_project_root "$root"; then
@@ -588,7 +588,7 @@ show_project_artifact_hint_notice() {
     # The probe walks up to 200 project roots and du-samples candidates under
     # a 15s budget; without a loading state the section title just sits there
     # and the result row pops out of nowhere.
-    start_section_spinner "Scanning project artifacts..."
+    start_section_spinner "$(mole_t 'Scanning project artifacts...')"
     probe_project_artifact_hints
     stop_section_spinner
 

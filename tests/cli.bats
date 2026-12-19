@@ -1557,10 +1557,12 @@ PY
 
 @test "user CLI entrypoints refuse root before loading shared user state" {
     for entry in mole bin/clean.sh bin/optimize.sh bin/purge.sh bin/uninstall.sh bin/installer.sh bin/touchid.sh bin/completion.sh; do
-        # Only the EUID guard. Stopping at the first SCRIPT_DIR= assignment
-        # would pull the mole symlink walker into a bash -c prefix, where
-        # BASH_SOURCE is not a real file.
+        # Only the EUID guard, plus the display-language prelude some
+        # entrypoints carry so the guard message can be translated. Stopping
+        # at the first SCRIPT_DIR= assignment would pull the mole symlink
+        # walker into a bash -c prefix, where BASH_SOURCE is not a real file.
         prefix=$(awk '
+            /^# Freeze the display language/ { keep=1 }
             /^if \[\[ "\$EUID"/ { keep=1 }
             keep { print }
             /^fi$/ && keep { exit }

@@ -19,6 +19,13 @@ fi
 YELLOW=""
 NC=""
 
+# The extracted functions translate their messages through mole_t/mole_ln;
+# provide the same identity fallbacks the entrypoints define when the i18n
+# module is absent, so the unit tests stay deterministic.
+declare -F mole_t > /dev/null 2>&1 || mole_t() { printf '%s' "${1:-}"; }
+declare -F mole_ln > /dev/null 2>&1 || mole_ln() { printf '%s\n' "${1:-}"; }
+declare -F _mole_i18n_into > /dev/null 2>&1 || _mole_i18n_into() { printf -v "$1" '%s' "${2:-}"; }
+
 eval "$(
     sed -n -e '/^uninstall_run_with_user_locale()[[:space:]]*{/,/^}$/p' \
         -e '/^uninstall_warn_ambiguous_name()[[:space:]]*{/,/^}$/p' \

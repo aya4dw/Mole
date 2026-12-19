@@ -12,6 +12,11 @@
 # needs a sibling sets its own root.
 export MOLE_TEST_APP_FAMILY_ROOT="${MOLE_TEST_APP_FAMILY_ROOT:-${BATS_RUN_TMPDIR:-/tmp}/mole-test-no-app-family}"
 
+# The suite asserts English UI strings; pin the display language so a zh
+# host locale cannot flip every rendering assertion to Chinese. Tests that
+# exercise the zh path set MOLE_LANG explicitly.
+export MOLE_LANG="${MOLE_LANG:-en}"
+
 # PROJECT_ROOT for files that need nothing else from the shared setup.
 mole_test_setup_project_root() {
 	PROJECT_ROOT="$(cd "${BATS_TEST_DIRNAME}/.." && pwd)"

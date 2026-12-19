@@ -2092,6 +2092,10 @@ EOF
 
 	run env LC_ALL="$comma_locale" LANG="$comma_locale" PROJECT_ROOT="$PROJECT_ROOT" /bin/bash --noprofile --norc <<'EOF'
 set -euo pipefail
+# show_system_health translates its labels through mole_t, and the eval
+# context below only pulls the two functions, so provide the same
+# identity fallback the entrypoints define (see bin/clean.sh).
+mole_t() { printf '%s' "${1:-}"; }
 eval "$(sed -n '/^json_get_value()/,/^}$/p' "$PROJECT_ROOT/bin/optimize.sh")"
 eval "$(sed -n '/^show_system_health()/,/^}$/p' "$PROJECT_ROOT/bin/optimize.sh")"
 ICON_ADMIN="*"

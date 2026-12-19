@@ -3,6 +3,8 @@ package main
 import (
 	"fmt"
 	"strings"
+
+	"github.com/tw93/mole/internal/i18n"
 )
 
 // Health score weights and thresholds.
@@ -256,15 +258,15 @@ func batteryReportsService(health string) bool {
 // Severity is "ok", "warn", "danger", or "unknown" (no label).
 func batteryHealthLabel(cycles int, capacity int) (string, string) {
 	if capacity > 0 && capacity < batteryCapDanger {
-		return "Service Soon", "danger"
+		return i18n.T("Service Soon"), "danger"
 	}
 	if cycles > batteryCycleWarn || (capacity > 0 && capacity < batteryCapWarn) {
-		return "Fair", "warn"
+		return i18n.T("Fair"), "warn"
 	}
 	if capacity <= 0 {
 		return "", "unknown"
 	}
-	return "Healthy", "ok"
+	return i18n.T("Healthy"), "ok"
 }
 
 // uptimeSeverity returns "ok", "warn", or "danger" based on uptime seconds.

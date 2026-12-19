@@ -5,10 +5,22 @@
 
 set -euo pipefail
 
+# Freeze the display language before the root and cwd guards below print.
+# i18n.sh is dependency-free and self-guarding; the common.sh load further
+# down re-sources it as a no-op. A layout reached through a symlink whose
+# directory lacks lib/ keeps an identity fallback until the real module loads.
+_mole_i18n_lib="$(cd "$(dirname "${BASH_SOURCE[0]}")/lib/core" 2> /dev/null && pwd || true)/i18n.sh"
+# shellcheck source=lib/core/i18n.sh
+[[ -f "$_mole_i18n_lib" ]] && source "$_mole_i18n_lib"
+unset _mole_i18n_lib
+declare -F mole_t > /dev/null 2>&1 || mole_t() { printf '%s' "${1:-}"; }
+declare -F mole_ln > /dev/null 2>&1 || mole_ln() { printf '%s\n' "${1:-}"; }
+declare -F _mole_i18n_into > /dev/null 2>&1 || _mole_i18n_into() { printf -v "$1" '%s' "${2:-}"; }
+
 # User state and installed tools must never run with inherited root privileges.
 # Individual maintenance operations request administrator access themselves.
 if [[ "$EUID" -eq 0 ]]; then
-    printf '%s\n' 'Run Mole without sudo; it requests administrator access when needed.' >&2
+    printf '%s\n' "$(mole_t 'Run Mole without sudo; it requests administrator access when needed.')" >&2
     exit 1
 fi
 
@@ -25,7 +37,7 @@ if ! /bin/pwd -P > /dev/null 2>&1; then
             ;;
     esac
     if ! /bin/pwd -P > /dev/null 2>&1; then
-        printf '%s\n' 'Cannot access the current directory. Run cd ~, then retry Mole.' >&2
+        printf '%s\n' "$(mole_t 'Cannot access the current directory. Run cd ~, then retry Mole.')" >&2
         exit 1
     fi
 fi
@@ -52,7 +64,7 @@ else
     while [ -L "$SOURCE" ]; do
         _mole_link_hops=$((_mole_link_hops + 1))
         if [ "$_mole_link_hops" -gt 32 ]; then
-            printf '%s\n' 'mole: too many symlink hops resolving the entrypoint' >&2
+            printf '%s\n' "$(mole_t 'mole: too many symlink hops resolving the entrypoint')" >&2
             exit 1
         fi
         DIR="$(cd -P "$(dirname "$SOURCE")" && pwd)"
@@ -182,14 +194,14 @@ source "$SCRIPT_DIR/lib/manage/remove.sh"
 _main_menu_controls_line() {
     local touchid_configured="$1"
     local show_update="$2"
-    local controls="${GRAY}↑↓  |  Enter  |  M More  |  V Version"
+    local controls="${GRAY}$(mole_t '↑↓  |  Enter  |  M More  |  V Version')"
     if [[ "$touchid_configured" != "true" ]]; then
-        controls="${controls}  |  T TouchID"
+        controls="${controls}$(mole_t '  |  T TouchID')"
     fi
     if [[ "$show_update" == "true" ]]; then
-        controls="${controls}  |  U Update"
+        controls="${controls}$(mole_t '  |  U Update')"
     fi
-    controls="${controls}  |  Q Quit${NC}"
+    controls="${controls}$(mole_t '  |  Q Quit')${NC}"
     printf '%s' "$controls"
 }
 
@@ -234,11 +246,11 @@ show_main_menu() {
 
     printf '\r\033[2K\n'
 
-    printf '\r\033[2K%s\n' "$(show_menu_option 1 "Clean        Free up disk space" "$([[ $selected -eq 1 ]] && echo true || echo false)")"
-    printf '\r\033[2K%s\n' "$(show_menu_option 2 "Uninstall    Remove apps completely" "$([[ $selected -eq 2 ]] && echo true || echo false)")"
-    printf '\r\033[2K%s\n' "$(show_menu_option 3 "Optimize     Refresh caches and services" "$([[ $selected -eq 3 ]] && echo true || echo false)")"
-    printf '\r\033[2K%s\n' "$(show_menu_option 4 "Analyze      Explore disk usage" "$([[ $selected -eq 4 ]] && echo true || echo false)")"
-    printf '\r\033[2K%s\n' "$(show_menu_option 5 "Status       Monitor system health" "$([[ $selected -eq 5 ]] && echo true || echo false)")"
+    printf '\r\033[2K%s\n' "$(show_menu_option 1 "$(mole_t 'Clean        Free up disk space')" "$([[ $selected -eq 1 ]] && echo true || echo false)")"
+    printf '\r\033[2K%s\n' "$(show_menu_option 2 "$(mole_t 'Uninstall    Remove apps completely')" "$([[ $selected -eq 2 ]] && echo true || echo false)")"
+    printf '\r\033[2K%s\n' "$(show_menu_option 3 "$(mole_t 'Optimize     Refresh caches and services')" "$([[ $selected -eq 3 ]] && echo true || echo false)")"
+    printf '\r\033[2K%s\n' "$(show_menu_option 4 "$(mole_t 'Analyze      Explore disk usage')" "$([[ $selected -eq 4 ]] && echo true || echo false)")"
+    printf '\r\033[2K%s\n' "$(show_menu_option 5 "$(mole_t 'Status       Monitor system health')" "$([[ $selected -eq 5 ]] && echo true || echo false)")"
 
     if [[ -t 0 ]]; then
         printf '\r\033[2K\n'
@@ -435,21 +447,19 @@ main() {
                     --force | -f) force_update=true ;;
                     --nightly) nightly_update=true ;;
                     --help | -h)
-                        cat << 'EOF'
-Usage: mo update [--force] [--nightly]
-
-Update Mole to the latest release.
-
-Options:
-  -f, --force       Force reinstall latest stable version
-  --nightly         Install latest unreleased main branch build
-  -h, --help        Show this help message
-EOF
+                        printf '%s\n' "$(mole_t 'Usage: mo update [--force] [--nightly]')"
+                        printf '\n'
+                        printf '%s\n' "$(mole_t 'Update Mole to the latest release.')"
+                        printf '\n'
+                        printf '%s\n' "$(mole_t 'Options:')"
+                        printf '%s\n' "$(mole_t '  -f, --force       Force reinstall latest stable version')"
+                        printf '%s\n' "$(mole_t '  --nightly         Install latest unreleased main branch build')"
+                        printf '%s\n' "$(mole_t '  -h, --help        Show this help message')"
                         exit 0
                         ;;
                     *)
-                        echo "Unknown update option: $arg" >&2
-                        echo "Use 'mole update [--force] [--nightly]' for supported options." >&2
+                        echo "$(mole_t 'Unknown update option: ')${arg}" >&2
+                        mole_ln "Use 'mole update [--force] [--nightly]' for supported options." >&2
                         exit 1
                         ;;
                 esac
@@ -463,20 +473,18 @@ EOF
                 case "$arg" in
                     "--dry-run" | "-n") dry_run_remove=true ;;
                     "--help" | "-h")
-                        cat << 'EOF'
-Usage: mo remove [--dry-run]
-
-Remove Mole from this Mac. Operation logs in ~/Library/Logs/mole are kept.
-
-Options:
-  -n, --dry-run     Preview Mole removal
-  -h, --help        Show this help message
-EOF
+                        printf '%s\n' "$(mole_t 'Usage: mo remove [--dry-run]')"
+                        printf '\n'
+                        printf '%s\n' "$(mole_t 'Remove Mole from this Mac. Operation logs in ~/Library/Logs/mole are kept.')"
+                        printf '\n'
+                        printf '%s\n' "$(mole_t 'Options:')"
+                        printf '%s\n' "$(mole_t '  -n, --dry-run     Preview Mole removal')"
+                        printf '%s\n' "$(mole_t '  -h, --help        Show this help message')"
                         exit 0
                         ;;
                     *)
-                        echo "Unknown remove option: $arg" >&2
-                        echo "Use 'mole remove [--dry-run]' for supported options." >&2
+                        echo "$(mole_t 'Unknown remove option: ')${arg}" >&2
+                        mole_ln "Use 'mole remove [--dry-run]' for supported options." >&2
                         exit 1
                         ;;
                 esac
@@ -498,8 +506,8 @@ EOF
         *)
             # Errors belong on stderr so `mo $cmd > out` leaves the diagnostic
             # visible instead of burying it in the redirected file.
-            echo "Unknown command: ${args[0]}" >&2
-            echo "Use 'mole --help' for usage information." >&2
+            echo "$(mole_t 'Unknown command: ')${args[0]}" >&2
+            mole_ln 'Use '"'"'mole --help'"'"' for usage information.' >&2
             exit 1
             ;;
     esac

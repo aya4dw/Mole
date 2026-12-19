@@ -4,10 +4,22 @@
 
 set -euo pipefail
 
+# Freeze the display language before the C locale is forced below and before
+# the root guard prints. i18n.sh is dependency-free and self-guarding; the
+# later common.sh load re-sources it as a no-op. A layout reached through a
+# symlink without lib/ keeps an identity fallback until the real module loads.
+_mole_i18n_lib="$(cd "$(dirname "${BASH_SOURCE[0]}")/../lib/core" 2> /dev/null && pwd || true)/i18n.sh"
+# shellcheck source=lib/core/i18n.sh
+[[ -f "$_mole_i18n_lib" ]] && source "$_mole_i18n_lib"
+unset _mole_i18n_lib
+declare -F mole_t > /dev/null 2>&1 || mole_t() { printf '%s' "${1:-}"; }
+declare -F mole_ln > /dev/null 2>&1 || mole_ln() { printf '%s\n' "${1:-}"; }
+declare -F _mole_i18n_into > /dev/null 2>&1 || _mole_i18n_into() { printf -v "$1" '%s' "${2:-}"; }
+
 # User state and installed tools must never run with inherited root privileges.
 # Individual maintenance operations request administrator access themselves.
 if [[ "$EUID" -eq 0 ]]; then
-    printf '%s\n' 'Run Mole without sudo; it requests administrator access when needed.' >&2
+    printf '%s\n' "$(mole_t 'Run Mole without sudo; it requests administrator access when needed.')" >&2
     exit 1
 fi
 
@@ -1024,7 +1036,7 @@ perform_installers() {
         done
         printf '\n'
         if [[ "${MOLE_DRY_RUN:-0}" != "1" ]]; then
-            printf 'Run mo installer in a terminal to choose files.\n'
+            printf '%s\n' "$(mole_t 'Run mo installer in a terminal to choose files.')" 
         fi
         return 2
     fi
@@ -1124,7 +1136,7 @@ main() {
                 export MOLE_DRY_RUN=1
                 ;;
             *)
-                echo "Unknown option: $arg" >&2
+                echo "$(mole_t 'Unknown option: ')${arg}" >&2
                 exit 1
                 ;;
         esac

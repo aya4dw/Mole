@@ -2761,11 +2761,18 @@ _batch_preview_and_confirm() {
         [[ $app_total -gt 1 ]] && app_text="apps"
 
         echo ""
-        local removal_note="Remove ${app_total} ${app_text}"
-        [[ -n "$size_display" ]] && removal_note+=", ${size_display}"
-        [[ ${#_review_selected_paths[@]} -eq 0 ]] || removal_note+=", including personal data"
+        local removal_note
+        if [[ "${MOLE_I18N_LANG:-en}" == "zh" ]]; then
+            removal_note="$(mole_t 'Remove ')${app_total}$(mole_t ' apps')"
+            [[ -n "$size_display" ]] && removal_note+="，${size_display}"
+            [[ ${#_review_selected_paths[@]} -eq 0 ]] || removal_note+="$(mole_t ', including personal data')"
+        else
+            removal_note="Remove ${app_total} ${app_text}"
+            [[ -n "$size_display" ]] && removal_note+=", ${size_display}"
+            [[ ${#_review_selected_paths[@]} -eq 0 ]] || removal_note+=", including personal data"
+        fi
         if [[ ${#running_apps[@]} -gt 0 ]]; then
-            removal_note+=" ${YELLOW}[Running]${NC}"
+            removal_note+=" ${YELLOW}$(mole_t '[Running]')${NC}"
         fi
 
         # A read from a non-terminal fails and used to become an empty key,
@@ -2785,7 +2792,7 @@ _batch_preview_and_confirm() {
             return 3
         fi
 
-        echo -ne "${PURPLE}${ICON_ARROW}${NC} ${removal_note}  ${GREEN}Enter${NC} confirm, ${GRAY}ESC${NC} cancel: "
+        echo -ne "${PURPLE}${ICON_ARROW}${NC} ${removal_note}  ${GREEN}Enter${NC}$(mole_t ' confirm, ')${GRAY}ESC${NC}$(mole_t ' cancel: ')"
 
         drain_pending_input # Clean up any pending input before confirmation
         local key="" key_rc=0
@@ -2841,11 +2848,11 @@ _batch_preview_and_confirm() {
     # does not work reliably under Mole's timed non-interactive execution path.
     if [[ "${MOLE_DRY_RUN:-0}" != "1" ]] &&
         { [[ ${#sudo_apps[@]} -gt 0 ]] || [[ ${#brew_cask_apps[@]} -gt 0 ]]; }; then
-        local admin_prompt="Admin required to uninstall selected apps"
+        local admin_prompt="$(mole_t 'Admin required to uninstall selected apps')"
         if [[ ${#sudo_apps[@]} -gt 0 && ${#brew_cask_apps[@]} -eq 0 ]]; then
-            admin_prompt="Admin required for system apps: ${sudo_apps[*]}"
+            admin_prompt="$(mole_t 'Admin required for system apps: ')${sudo_apps[*]}"
         elif [[ ${#brew_cask_apps[@]} -gt 0 && ${#sudo_apps[@]} -eq 0 ]]; then
-            admin_prompt="Admin required for Homebrew casks: ${brew_cask_apps[*]}"
+            admin_prompt="$(mole_t 'Admin required for Homebrew casks: ')${brew_cask_apps[*]}"
         fi
 
         if ! ensure_sudo_session "$admin_prompt"; then

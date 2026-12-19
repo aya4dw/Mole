@@ -450,11 +450,11 @@ _update_print_verified_success() {
     log_operation "update" "REBUILT" "${mole_path:-mole}" \
         "updated to ${_MOLE_UPDATE_VERIFIED_VERSION:-${_MOLE_UPDATE_VERIFIED_COMMIT:-$update_ref}}"
     if [[ "$update_ref" == "main" && -n "$_MOLE_UPDATE_VERIFIED_COMMIT" ]]; then
-        printf '\n%s\n\n' "${GREEN}${ICON_SUCCESS}${NC} Updated to ${success_label}, ${_MOLE_UPDATE_VERIFIED_COMMIT}"
+        printf '\n%s\n\n' "${GREEN}${ICON_SUCCESS}${NC} $(mole_t 'Updated to ')${success_label}, ${_MOLE_UPDATE_VERIFIED_COMMIT}"
     elif [[ "$update_ref" == "main" ]]; then
-        printf '\n%s\n\n' "${GREEN}${ICON_SUCCESS}${NC} Updated to ${success_label}"
+        printf '\n%s\n\n' "${GREEN}${ICON_SUCCESS}${NC} $(mole_t 'Updated to ')${success_label}"
     else
-        printf '\n%s\n\n' "${GREEN}${ICON_SUCCESS}${NC} Updated to ${success_label}, ${_MOLE_UPDATE_VERIFIED_VERSION}"
+        printf '\n%s\n\n' "${GREEN}${ICON_SUCCESS}${NC} $(mole_t 'Updated to ')${success_label}, ${_MOLE_UPDATE_VERIFIED_VERSION}"
         mole_print_release_highlights "${_MOLE_UPDATE_VERIFIED_VERSION:-}"
     fi
 }
@@ -482,7 +482,7 @@ _update_self_heal_reinstall() {
         install_commit="$expected_commit"
     fi
 
-    echo "Retrying with a direct reinstall from GitHub..."
+    mole_ln 'Retrying with a direct reinstall from GitHub...'
 
     local heal_output=""
     if command -v curl > /dev/null 2>&1; then
@@ -527,8 +527,8 @@ _update_print_manual_reinstall() {
     printf -v quoted_ref '%q' "$update_ref"
     printf -v quoted_install_dir '%q' "$install_dir"
     printf -v quoted_config_dir '%q' "$config_dir"
-    printf '%s Reinstall manually: curl -fsSL https://raw.githubusercontent.com/tw93/mole/main/install.sh | MOLE_VERSION=%s bash -s -- --prefix %s --config %s\n' \
-        "${ICON_REVIEW}" "$quoted_ref" "$quoted_install_dir" "$quoted_config_dir"
+    printf '%s %scurl -fsSL https://raw.githubusercontent.com/tw93/mole/main/install.sh | MOLE_VERSION=%s bash -s -- --prefix %s --config %s\n' \
+        "${ICON_REVIEW}" "$(mole_t 'Reinstall manually: ')" "$quoted_ref" "$quoted_install_dir" "$quoted_config_dir"
 }
 
 # Version discovery must report "unknown" by returning empty, never by failing.
@@ -1003,7 +1003,7 @@ check_for_updates() {
                 latest=$(get_latest_commit_from_github api-only)
                 [[ -n "$installed" && -n "$latest" ]] || exit 0
                 if [[ "${installed:0:7}" != "${latest:0:7}" ]]; then
-                    message="New nightly commit ${latest:0:7} available, run mo update --nightly"
+                    message="$(mole_t 'New nightly commit ')${latest:0:7}$(mole_t ' available, run mo update --nightly')"
                 fi
             else
                 if is_homebrew_install; then
@@ -1014,7 +1014,7 @@ check_for_updates() {
                 fi
                 [[ "$latest" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 0
                 if [[ "$installed" != "$latest" && "$(printf '%s\n' "$installed" "$latest" | sort -V | head -1)" == "$installed" ]]; then
-                    message="Update $latest available, run mo update"
+                    message="$(mole_t 'Update ')${latest}$(mole_t ' available, run mo update')"
                 fi
             fi
             _mole_write_update_cache "$cache_dir/update_message" "$message" || exit 0
@@ -1130,7 +1130,7 @@ ${GREEN} __  __       _      ${NC}
 ${GREEN}|  \/  | ___ | | ___ ${NC}
 ${GREEN}| |\/| |/ _ \| |/ _ \\${NC}
 ${GREEN}| |  | | (_) | |  __/${NC}  ${BLUE}https://mole.fit${NC}
-${GREEN}|_|  |_|\___/|_|\___|${NC}  ${GREEN}${MOLE_TAGLINE}${NC}
+${GREEN}|_|  |_|\___/|_|\___|${NC}  ${GREEN}$(mole_t "$MOLE_TAGLINE")${NC}
 
 EOF
 }
@@ -1189,59 +1189,59 @@ show_version() {
     # line; the remaining writes then fail with SIGPIPE and bash prints a
     # "write error: Broken pipe" the user never asked for. A closed reader
     # means "stop", so stop quietly.
-    printf '\nMole version %s\n' "$VERSION" 2> /dev/null || return 0
+    printf '\n%s%s\n' "$(mole_t 'Mole version ')" "$VERSION" 2> /dev/null || return 0
     if [[ "$channel" == "nightly" ]]; then
         local commit
         commit=$(get_install_commit)
         if [[ -n "$commit" ]]; then
-            printf 'Channel: Nightly (%s)\n' "$commit" 2> /dev/null || return 0
+            printf '%s%s%s\n' "$(mole_t 'Channel: Nightly (')" "$commit" "$(mole_t ')')" 2> /dev/null || return 0
         else
-            printf 'Channel: Nightly\n' 2> /dev/null || return 0
+            printf '%s\n' "$(mole_t 'Channel: Nightly')" 2> /dev/null || return 0
         fi
     fi
-    printf 'macOS: %s\n' "$os_ver" 2> /dev/null || return 0
-    printf 'Architecture: %s\n' "$arch" 2> /dev/null || return 0
-    printf 'Kernel: %s\n' "$kernel" 2> /dev/null || return 0
-    printf 'SIP: %s\n' "$sip_status" 2> /dev/null || return 0
-    printf 'Disk Free: %s\n' "$disk_free" 2> /dev/null || return 0
-    printf 'Install: %s\n' "$install_method" 2> /dev/null || return 0
-    printf 'Shell: %s\n\n' "${SHELL:-Unknown}" 2> /dev/null || return 0
+    printf '%s%s\n' "$(mole_t 'macOS: ')" "$(mole_t "$os_ver")" 2> /dev/null || return 0
+    printf '%s%s\n' "$(mole_t 'Architecture: ')" "$arch" 2> /dev/null || return 0
+    printf '%s%s\n' "$(mole_t 'Kernel: ')" "$kernel" 2> /dev/null || return 0
+    printf '%s%s\n' "$(mole_t 'SIP: ')" "$(mole_t "$sip_status")" 2> /dev/null || return 0
+    printf '%s%s\n' "$(mole_t 'Disk Free: ')" "$disk_free" 2> /dev/null || return 0
+    printf '%s%s\n' "$(mole_t 'Install: ')" "$(mole_t "$install_method")" 2> /dev/null || return 0
+    printf '%s%s\n\n' "$(mole_t 'Shell: ')" "$(mole_t "${SHELL:-Unknown}")" 2> /dev/null || return 0
 }
 
 show_help() {
     show_brand_banner
     echo
-    printf "%s%s%s\n" "$BLUE" "COMMANDS" "$NC"
-    printf "  %s%-28s%s %s\n" "$GREEN" "mo" "$NC" "Main menu"
+    printf "%s%s%s\n" "$BLUE" "$(mole_t 'COMMANDS')" "$NC"
+    printf "  %s%-28s%s %s\n" "$GREEN" "mo" "$NC" "$(mole_t 'Main menu')"
     for entry in "${MOLE_COMMANDS[@]}"; do
         local name="${entry%%:*}"
         local desc="${entry#*:}"
         local display="mo $name"
         [[ "$name" == "help" ]] && display="mo --help"
         [[ "$name" == "version" ]] && display="mo --version"
-        printf "  %s%-28s%s %s\n" "$GREEN" "$display" "$NC" "$desc"
+        printf "  %s%-28s%s %s\n" "$GREEN" "$display" "$NC" "$(mole_t "$desc")"
     done
     echo
-    printf "  %s%-28s%s %s\n" "$GREEN" "mo clean --dry-run" "$NC" "Preview cleanup"
-    printf "  %s%-28s%s %s\n" "$GREEN" "mo clean --whitelist" "$NC" "Manage protected caches"
+    printf "  %s%-28s%s %s\n" "$GREEN" "mo clean --dry-run" "$NC" "$(mole_t 'Preview cleanup')"
+    printf "  %s%-28s%s %s\n" "$GREEN" "mo clean --whitelist" "$NC" "$(mole_t 'Manage protected caches')"
 
-    printf "  %s%-28s%s %s\n" "$GREEN" "mo optimize --dry-run" "$NC" "Preview optimization"
-    printf "  %s%-28s%s %s\n" "$GREEN" "mo optimize --whitelist" "$NC" "Manage protected items"
-    printf "  %s%-28s%s %s\n" "$GREEN" "mo uninstall --dry-run" "$NC" "Preview app uninstall"
-    printf "  %s%-28s%s %s\n" "$GREEN" "mo history --json" "$NC" "Export cleanup history"
-    printf "  %s%-28s%s %s\n" "$GREEN" "mo purge --dry-run" "$NC" "Preview project purge"
-    printf "  %s%-28s%s %s\n" "$GREEN" "mo installer --dry-run" "$NC" "Preview installer cleanup"
-    printf "  %s%-28s%s %s\n" "$GREEN" "mo slim --dry-run" "$NC" "Preview Intel code removal"
-    printf "  %s%-28s%s %s\n" "$GREEN" "mo touchid enable --dry-run" "$NC" "Preview Touch ID setup"
-    printf "  %s%-28s%s %s\n" "$GREEN" "mo completion --dry-run" "$NC" "Preview shell completion edits"
-    printf "  %s%-28s%s %s\n" "$GREEN" "mo purge --paths" "$NC" "Configure scan directories"
-    printf "  %s%-28s%s %s\n" "$GREEN" "mo analyze /Volumes" "$NC" "Analyze external drives only"
-    printf "  %s%-28s%s %s\n" "$GREEN" "mo update --force" "$NC" "Force reinstall latest stable version"
-    printf "  %s%-28s%s %s\n" "$GREEN" "mo update --nightly" "$NC" "Install latest unreleased main branch build"
-    printf "  %s%-28s%s %s\n" "$GREEN" "mo remove --dry-run" "$NC" "Preview Mole removal"
+    printf "  %s%-28s%s %s\n" "$GREEN" "mo optimize --dry-run" "$NC" "$(mole_t 'Preview optimization')"
+    printf "  %s%-28s%s %s\n" "$GREEN" "mo optimize --whitelist" "$NC" "$(mole_t 'Manage protected items')"
+    printf "  %s%-28s%s %s\n" "$GREEN" "mo uninstall --dry-run" "$NC" "$(mole_t 'Preview app uninstall')"
+    printf "  %s%-28s%s %s\n" "$GREEN" "mo history --json" "$NC" "$(mole_t 'Export cleanup history')"
+    printf "  %s%-28s%s %s\n" "$GREEN" "mo purge --dry-run" "$NC" "$(mole_t 'Preview project purge')"
+    printf "  %s%-28s%s %s\n" "$GREEN" "mo installer --dry-run" "$NC" "$(mole_t 'Preview installer cleanup')"
+    printf "  %s%-28s%s %s\n" "$GREEN" "mo slim --dry-run" "$NC" "$(mole_t 'Preview Intel code removal')"
+    printf "  %s%-28s%s %s\n" "$GREEN" "mo touchid enable --dry-run" "$NC" "$(mole_t 'Preview Touch ID setup')"
+    printf "  %s%-28s%s %s\n" "$GREEN" "mo completion --dry-run" "$NC" "$(mole_t 'Preview shell completion edits')"
+    printf "  %s%-28s%s %s\n" "$GREEN" "mo purge --paths" "$NC" "$(mole_t 'Configure scan directories')"
+    printf "  %s%-28s%s %s\n" "$GREEN" "mo analyze /Volumes" "$NC" "$(mole_t 'Analyze external drives only')"
+    printf "  %s%-28s%s %s\n" "$GREEN" "mo update --force" "$NC" "$(mole_t 'Force reinstall latest stable version')"
+    printf "  %s%-28s%s %s\n" "$GREEN" "mo update --nightly" "$NC" "$(mole_t 'Install latest unreleased main branch build')"
+    printf "  %s%-28s%s %s\n" "$GREEN" "mo remove --dry-run" "$NC" "$(mole_t 'Preview Mole removal')"
     echo
-    printf "%s%s%s\n" "$BLUE" "OPTIONS" "$NC"
-    printf "  %s%-28s%s %s\n" "$GREEN" "--debug" "$NC" "Show detailed operation logs"
+    printf "%s%s%s\n" "$BLUE" "$(mole_t 'OPTIONS')" "$NC"
+    printf "  %s%-28s%s %s\n" "$GREEN" "--debug" "$NC" "$(mole_t 'Show detailed operation logs')"
     echo
 }
 
@@ -1268,7 +1268,7 @@ update_mole() (
     if is_nix_install; then
         local review_icon="${ICON_REVIEW:-⊙}"
         log_error "Mole was installed via Nix. Self-update is disabled."
-        printf '%s To update Mole: nix profile upgrade mole, or update the Mole input in your Nix configuration\n' "$review_icon"
+        printf '%s %s\n' "$review_icon" "$(mole_t 'To update Mole: nix profile upgrade mole, or update the Mole input in your Nix configuration')"
         exit 1
     fi
 
@@ -1278,7 +1278,7 @@ update_mole() (
             log_error "Nightly update is only available for script installations. Homebrew installs follow stable releases."
             # install.sh exits while Homebrew owns mole; the formula's head
             # builds main, so stay on Homebrew to try it.
-            printf '%s To try main: brew uninstall mole && brew install --HEAD mole\n' "$review_icon"
+            printf '%s %s\n' "$review_icon" "$(mole_t 'To try main: brew uninstall mole && brew install --HEAD mole')"
             exit 1
         fi
         update_via_homebrew "$VERSION"
@@ -1299,8 +1299,10 @@ update_mole() (
     fi
     local latest=""
     local latest_commit=""
-    local download_label="Downloading latest version..."
-    local install_label="Installing update..."
+    local download_label
+    download_label="$(mole_t 'Downloading latest version...')"
+    local install_label
+    install_label="$(mole_t 'Installing update...')"
     local final_success_label="latest version"
     local switch_to_stable_channel=false
     local repair_install=false
@@ -1308,16 +1310,16 @@ update_mole() (
 
     if [[ "$nightly_update" == "true" ]]; then
         latest="main"
-        download_label="Downloading nightly installer..."
-        install_label="Installing nightly update..."
-        final_success_label="nightly build"
+        download_label="$(mole_t 'Downloading nightly installer...')"
+        install_label="$(mole_t 'Installing nightly update...')"
+        final_success_label="$(mole_t 'nightly build')"
 
         latest_commit=$(get_latest_commit_from_github)
         if [[ "$force_update" != "true" ]]; then
             if [[ ! "$latest_commit" =~ ^[0-9a-f]{40}$ ]]; then
                 log_error "Unable to resolve latest nightly commit. No update was installed."
-                echo -e "${ICON_REVIEW} Check GitHub access and try again."
-                echo -e "${ICON_REVIEW} To explicitly reinstall anyway: ${GRAY}mo update --nightly --force${NC}"
+                echo -e "${ICON_REVIEW} $(mole_t 'Check GitHub access and try again.')"
+                echo -e "${ICON_REVIEW} $(mole_t 'To explicitly reinstall anyway: ')${GRAY}mo update --nightly --force${NC}"
                 exit 1
             fi
 
@@ -1331,7 +1333,7 @@ update_mole() (
                     repair_install=true
                 else
                     echo ""
-                    echo -e "${GREEN}${ICON_SUCCESS}${NC} Already on latest nightly, ${latest_commit:0:7}"
+                    echo -e "${GREEN}${ICON_SUCCESS}${NC} $(mole_t 'Already on latest nightly, ')${latest_commit:0:7}"
                     echo ""
                     exit 0
                 fi
@@ -1341,7 +1343,8 @@ update_mole() (
         # Announce before resolving, never after. The bounded retry can spend
         # ~20s across three rounds on a flaky proxy, and an unannounced wait that
         # long reads as a hang, which is the report this retry was added for.
-        local check_label="Checking for updates..."
+        local check_label
+        check_label="$(mole_t 'Checking for updates...')"
         if [[ -t 1 ]]; then
             start_inline_spinner "$check_label"
         else
@@ -1352,13 +1355,13 @@ update_mole() (
 
         if [[ -z "$latest" ]]; then
             log_error "Unable to check for updates. Check network connection."
-            echo -e "${ICON_REVIEW} Check if you can access GitHub, https://github.com"
-            echo -e "${ICON_REVIEW} Try again with: ${GRAY}mo update${NC}"
+            echo -e "${ICON_REVIEW} $(mole_t 'Check if you can access GitHub, https://github.com')"
+            echo -e "${ICON_REVIEW} $(mole_t 'Try again with: ')${GRAY}mo update${NC}"
             exit 1
         fi
         if [[ ! "$latest" =~ ^[Vv]?[0-9]+(\.[0-9]+)*$ ]]; then
             log_error "Invalid version response: $latest"
-            echo -e "${ICON_REVIEW} Try again later or use: ${GRAY}mo update --nightly${NC}"
+            echo -e "${ICON_REVIEW} $(mole_t 'Try again later or use: ')${GRAY}mo update --nightly${NC}"
             exit 1
         fi
 
@@ -1369,14 +1372,14 @@ update_mole() (
         fi
 
         if [[ "$switch_to_stable_channel" == "true" ]]; then
-            install_label="Switching to stable channel..."
+            install_label="$(mole_t 'Switching to stable channel...')"
         elif [[ "$VERSION" == "$latest" && "$force_update" != "true" ]]; then
             repair_reason=$(manual_install_repair_reason || true)
             if [[ -n "$repair_reason" ]]; then
                 repair_install=true
             else
                 echo ""
-                echo -e "${GREEN}${ICON_SUCCESS}${NC} Already on latest version, ${VERSION}"
+                echo -e "${GREEN}${ICON_SUCCESS}${NC} $(mole_t 'Already on latest version, ')${VERSION}"
                 echo ""
                 exit 0
             fi
@@ -1384,8 +1387,8 @@ update_mole() (
     fi
 
     if [[ "$repair_install" == "true" ]]; then
-        download_label="Downloading repair installer..."
-        install_label="Repairing Mole installation..."
+        download_label="$(mole_t 'Downloading repair installer...')"
+        install_label="$(mole_t 'Repairing Mole installation...')"
         log_warning "Mole installation needs repair: $repair_reason"
     fi
 
@@ -1415,12 +1418,12 @@ update_mole() (
             log_error "Update failed, curl error: $curl_exit"
 
             case $curl_exit in
-                6) echo -e "${ICON_REVIEW} Could not resolve host. Check DNS or network connection." ;;
-                7) echo -e "${ICON_REVIEW} Failed to connect. Check network or proxy settings." ;;
-                22) echo -e "${ICON_REVIEW} HTTP 404 Not Found. The installer may have moved." ;;
-                28) echo -e "${ICON_REVIEW} Connection timed out. Try again or check firewall." ;;
-                35 | 56) echo -e "${ICON_REVIEW} TLS connection reset. A local proxy or VPN is likely blocking GitHub." ;;
-                *) echo -e "${ICON_REVIEW} Check network connection and try again." ;;
+                6) echo -e "${ICON_REVIEW} $(mole_t 'Could not resolve host. Check DNS or network connection.')" ;;
+                7) echo -e "${ICON_REVIEW} $(mole_t 'Failed to connect. Check network or proxy settings.')" ;;
+                22) echo -e "${ICON_REVIEW} $(mole_t 'HTTP 404 Not Found. The installer may have moved.')" ;;
+                28) echo -e "${ICON_REVIEW} $(mole_t 'Connection timed out. Try again or check firewall.')" ;;
+                35 | 56) echo -e "${ICON_REVIEW} $(mole_t 'TLS connection reset. A local proxy or VPN is likely blocking GitHub.')" ;;
+                *) echo -e "${ICON_REVIEW} $(mole_t 'Check network connection and try again.')" ;;
             esac
             echo -e "${ICON_REVIEW} URL: $installer_url"
             exit 1
@@ -1430,7 +1433,7 @@ update_mole() (
             if [[ -t 1 ]]; then stop_inline_spinner; fi
             rm -f "$tmp_installer"
             log_error "Update failed, wget error"
-            echo -e "${ICON_REVIEW} Check network connection and try again."
+            echo -e "${ICON_REVIEW} $(mole_t 'Check network connection and try again.')"
             echo -e "${ICON_REVIEW} URL: $installer_url"
             exit 1
         }
@@ -1438,7 +1441,7 @@ update_mole() (
         if [[ -t 1 ]]; then stop_inline_spinner; fi
         rm -f "$tmp_installer"
         log_error "curl or wget required"
-        echo -e "${ICON_REVIEW} Install curl with: ${GRAY}brew install curl${NC}"
+        echo -e "${ICON_REVIEW} $(mole_t 'Install curl with: ')${GRAY}brew install curl${NC}"
         exit 1
     fi
 
@@ -1470,7 +1473,7 @@ update_mole() (
             _update_cleanup
             rm -f "$tmp_installer"
             log_error "Admin access cannot be handed to the installer in this environment"
-            echo -e "${ICON_REVIEW} Run ${GRAY}mo update${NC} from a terminal, or cache credentials first: ${GRAY}sudo -v && mo update${NC}"
+            echo -e "${ICON_REVIEW} $(mole_t 'Run ')${GRAY}mo update${NC}$(mole_t ' from a terminal, or cache credentials first: ')${GRAY}sudo -v && mo update${NC}"
             exit 1
         fi
     fi

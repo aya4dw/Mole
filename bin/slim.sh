@@ -6,9 +6,21 @@
 
 set -euo pipefail
 
+# Freeze the display language before the C locale is forced below and before
+# the root guard prints. i18n.sh is dependency-free and self-guarding; the
+# later common.sh load re-sources it as a no-op. A layout reached through a
+# symlink without lib/ keeps an identity fallback until the real module loads.
+_mole_i18n_lib="$(cd "$(dirname "${BASH_SOURCE[0]}")/../lib/core" 2> /dev/null && pwd || true)/i18n.sh"
+# shellcheck source=lib/core/i18n.sh
+[[ -f "$_mole_i18n_lib" ]] && source "$_mole_i18n_lib"
+unset _mole_i18n_lib
+declare -F mole_t > /dev/null 2>&1 || mole_t() { printf '%s' "${1:-}"; }
+declare -F mole_ln > /dev/null 2>&1 || mole_ln() { printf '%s\n' "${1:-}"; }
+declare -F _mole_i18n_into > /dev/null 2>&1 || _mole_i18n_into() { printf -v "$1" '%s' "${2:-}"; }
+
 # User state and installed tools must never run with inherited root privileges.
 if [[ "$EUID" -eq 0 ]]; then
-    printf '%s\n' 'Run Mole without sudo; mo slim only changes apps you own.' >&2
+    printf '%s\n' "$(mole_t 'Run Mole without sudo; mo slim only changes apps you own.')" >&2
     exit 1
 fi
 
@@ -100,18 +112,18 @@ SLIM_FAILED_NAMES=()
 SLIM_FAILED_REASONS=()
 
 show_slim_help() {
-    echo "Usage: mo slim [OPTIONS]"
+    mole_ln 'Usage: mo slim [OPTIONS]'
     echo ""
-    echo "Remove the Intel code from universal apps on Apple Silicon."
-    echo "Each app is slimmed on a copy that must pass code signing and Gatekeeper"
-    echo "checks before it replaces the original, which moves to the Trash."
-    echo "App updates bring the Intel code back."
-    echo "Apps protected by ~/.config/mole/whitelist are skipped."
+    mole_ln 'Remove the Intel code from universal apps on Apple Silicon.'
+    mole_ln 'Each app is slimmed on a copy that must pass code signing and Gatekeeper'
+    mole_ln 'checks before it replaces the original, which moves to the Trash.'
+    mole_ln 'App updates bring the Intel code back.'
+    mole_ln 'Apps protected by ~/.config/mole/whitelist are skipped.'
     echo ""
-    echo "Options:"
-    echo "  --dry-run, -n     List apps and reclaimable space without changes"
-    echo "  --debug           Show why apps were skipped"
-    echo "  -h, --help        Show this help message"
+    mole_ln 'Options:'
+    mole_ln '  --dry-run, -n     List apps and reclaimable space without changes'
+    mole_ln '  --debug           Show why apps were skipped'
+    mole_ln '  -h, --help        Show this help message'
 }
 
 slim_app_roots() {
@@ -651,7 +663,7 @@ print_slim_list() {
         printf '  %s\n' "$(slim_display_row "${SLIM_APP_NAMES[i]}" "${SLIM_APP_BYTES[i]}" "$name_width")"
         total=$((total + SLIM_APP_BYTES[i]))
     done
-    printf '\n%s apps, %s of Intel code\n' "${#SLIM_APP_PATHS[@]}" "$(bytes_to_human "$total")"
+    printf '\n%s%s%s%s\n' "${#SLIM_APP_PATHS[@]}" "$(mole_t ' apps, ')" "$(bytes_to_human "$total")" "$(mole_t ' of Intel code')"
 }
 
 record_slim_failure() {
@@ -957,13 +969,18 @@ show_slim_summary() {
             names+="${SLIM_FAILED_NAMES[i]}"
         done
         names=$(mole_terminal_safe_text "$names")
-        label=$(mole_terminal_safe_text "$reason")
-        label="$(printf '%s' "${label:0:1}" | /usr/bin/tr '[:lower:]' '[:upper:]')${label:1}"
+        label=$(mole_terminal_safe_text "$(mole_t "$reason")")
+        if [[ "${MOLE_I18N_LANG:-en}" != "zh" ]]; then
+            label="$(printf '%s' "${label:0:1}" | /usr/bin/tr '[:lower:]' '[:upper:]')${label:1}"
+        fi
         details+=("${ICON_LIST} ${label//\\/\\\\}: ${YELLOW}${names//\\/\\\\}${NC}")
         if [[ "$reason" == "still running" ]]; then
             local them="them"
             [[ "$names" == *", "* ]] || them="it"
-            details+=("${GRAY}${ICON_REVIEW} Quit ${them}, then run mo slim again${NC}")
+            if [[ "${MOLE_I18N_LANG:-en}" == "zh" ]]; then
+                if [[ "$names" == *", "* ]]; then them="它们"; else them="它"; fi
+            fi
+            details+=("${GRAY}${ICON_REVIEW} $(mole_t 'Quit ')${them}$(mole_t ', then run mo slim again')${NC}")
         fi
     done
 
@@ -977,7 +994,7 @@ show_slim_summary() {
 
 slim_preflight() {
     if ! slim_host_is_apple_silicon; then
-        printf 'mo slim needs an Apple Silicon Mac; on an Intel Mac the Intel code is the code that runs.\n' >&2
+        printf '%s\n' "$(mole_t 'mo slim needs an Apple Silicon Mac; on an Intel Mac the Intel code is the code that runs.')" >&2
         return "$SLIM_EXIT_UNSUPPORTED"
     fi
     load_mole_whitelist "$HOME" || return 1
@@ -996,8 +1013,8 @@ main() {
             "--debug") export MO_DEBUG=1 ;;
             "--dry-run" | "-n") export MOLE_DRY_RUN=1 ;;
             *)
-                echo "Unknown option: $arg" >&2
-                echo "Use 'mo slim --help' for supported options." >&2
+                echo "$(mole_t 'Unknown option: ')${arg}" >&2
+                mole_ln "Use 'mo slim --help' for supported options." >&2
                 exit 1
                 ;;
         esac
@@ -1026,7 +1043,7 @@ main() {
     if [[ "${MOLE_DRY_RUN:-0}" == "1" || ! -t 0 || ! -t 1 ]]; then
         print_slim_list
         if [[ "${MOLE_DRY_RUN:-0}" != "1" ]]; then
-            printf 'Run mo slim in a terminal to choose apps.\n'
+            printf '%s\n' "$(mole_t 'Run mo slim in a terminal to choose apps.')" 
         fi
         return 0
     fi

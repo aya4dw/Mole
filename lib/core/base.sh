@@ -15,6 +15,20 @@ if [[ -n "${MOLE_BASE_LOADED:-}" ]]; then
 fi
 readonly MOLE_BASE_LOADED=1
 
+# Display language and the mole_t translation helper. i18n.sh is dependency
+# -free and guards itself, so sourcing it here covers every entry point that
+# loads base.sh (common.sh, history.sh, ui.sh fallbacks). Scripts that force
+# LC_ALL=C before this loads source i18n.sh earlier instead; see bin/clean.sh.
+if [[ -z "${_MOLE_CORE_DIR:-}" ]]; then
+    _mole_i18n_src="${BASH_SOURCE[0]}"
+    _mole_i18n_dir="${_mole_i18n_src%/*}"
+    [[ "$_mole_i18n_dir" == "$_mole_i18n_src" ]] && _mole_i18n_dir="."
+    _MOLE_CORE_DIR="$(cd "$_mole_i18n_dir" && pwd)"
+    unset _mole_i18n_src _mole_i18n_dir
+fi
+# shellcheck source=i18n.sh
+source "$_MOLE_CORE_DIR/i18n.sh"
+
 # Cleanup libraries read "$DRY_RUN" in 70+ places without a default, and only the
 # command entry points (bin/clean.sh and friends) assign it. Anything that sources
 # a lib directly then calls into it therefore aborts on "unbound variable" under
@@ -1308,7 +1322,12 @@ bytes_to_human() {
 # "1 item", "3 items": a count with its noun, singular for exactly one.
 mole_count_label() {
     local count="${1:-0}" noun="$2"
-    if [[ "$count" == "1" ]]; then
+    if [[ "${MOLE_I18N_LANG:-en}" == "zh" ]]; then
+        # Chinese nouns do not pluralize; translate the noun only.
+        local _mcl_noun=""
+        _mole_i18n_into _mcl_noun "$noun"
+        printf '%s %s' "$count" "$_mcl_noun"
+    elif [[ "$count" == "1" ]]; then
         printf '%s %s' "$count" "$noun"
     else
         printf '%s %ss' "$count" "$noun"
@@ -1956,14 +1975,18 @@ start_section() {
     TRACK_SECTION=1
     SECTION_ACTIVITY=0
     echo ""
-    echo -e "${PURPLE_BOLD}${ICON_ARROW} $1${NC}"
+    local _section_display=""
+    _mole_i18n_into _section_display "${1:-}"
+    echo -e "${PURPLE_BOLD}${ICON_ARROW} ${_section_display}${NC}"
 }
 
 # End a section
 # Shows "Nothing to tidy" if no activity was recorded
 end_section() {
     if [[ "${TRACK_SECTION:-0}" == "1" && "${SECTION_ACTIVITY:-0}" == "0" ]]; then
-        echo -e "  ${GREEN}${ICON_SUCCESS}${NC} Nothing to tidy"
+        local _section_display=""
+        _mole_i18n_into _section_display "Nothing to tidy"
+        echo -e "  ${GREEN}${ICON_SUCCESS}${NC} ${_section_display}"
     fi
     TRACK_SECTION=0
 }
@@ -1981,6 +2004,7 @@ note_activity() {
 # Usage: start_section_spinner "message"
 start_section_spinner() {
     local message="${1:-Scanning...}"
+    _mole_i18n_into message "$message"
     if [[ -t 1 ]]; then
         if declare -F update_inline_spinner_message > /dev/null 2>&1 &&
             update_inline_spinner_message "$message"; then

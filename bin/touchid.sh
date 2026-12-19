@@ -92,9 +92,9 @@ touchid_dry_run_enabled() {
 # Show current Touch ID status
 show_status() {
     if is_touchid_configured; then
-        echo -e "${GREEN}${ICON_SUCCESS}${NC} Touch ID is enabled for sudo"
+        echo -e "${GREEN}${ICON_SUCCESS}${NC} $(mole_t 'Touch ID is enabled for sudo')"
     else
-        echo -e "${YELLOW}${ICON_WARNING}${NC} Touch ID is not configured for sudo"
+        echo -e "${YELLOW}${ICON_WARNING}${NC} $(mole_t 'Touch ID is not configured for sudo')"
     fi
 }
 
@@ -105,10 +105,10 @@ enable_touchid() {
 
     if touchid_dry_run_enabled; then
         if is_touchid_configured; then
-            echo -e "${GREEN}${ICON_SUCCESS} Touch ID is already enabled, no changes needed${NC}"
+            echo -e "${GREEN}${ICON_SUCCESS} $(mole_t 'Touch ID is already enabled, no changes needed')${NC}"
         else
-            echo -e "${GREEN}${ICON_SUCCESS} [DRY RUN] Would enable Touch ID for sudo${NC}"
-            echo -e "${GRAY}${ICON_REVIEW} Target files: ${PAM_SUDO_FILE} and/or ${PAM_SUDO_LOCAL_FILE}${NC}"
+            echo -e "${GREEN}${ICON_SUCCESS} $(mole_t '[DRY RUN] Would enable Touch ID for sudo')${NC}"
+            echo -e "${GRAY}${ICON_REVIEW} $(mole_t 'Target files: ')${PAM_SUDO_FILE}$(mole_t ' and/or ')${PAM_SUDO_LOCAL_FILE}${NC}"
         fi
         return 0
     fi
@@ -116,9 +116,9 @@ enable_touchid() {
     # First check if system supports Touch ID
     if ! supports_touchid; then
         log_warning "This Mac may not support Touch ID"
-        read -rp "Continue anyway? [y/N] " confirm
+        read -rp "$(mole_t 'Continue anyway? [y/N] ')" confirm
         if [[ ! "$confirm" =~ ^[Yy]$ ]]; then
-            echo -e "${YELLOW}Cancelled${NC}"
+            echo -e "${YELLOW}$(mole_t 'Cancelled')${NC}"
             return 1
         fi
         echo ""
@@ -134,10 +134,10 @@ enable_touchid() {
                 temp_file=$(create_temp_file)
                 if _strip_pam_tid_to_file "$PAM_SUDO_FILE" "$temp_file" &&
                     secure_install_pam "$temp_file" "$PAM_SUDO_FILE" 2> /dev/null; then
-                    echo -e "${GREEN}${ICON_SUCCESS} Cleanup legacy configuration${NC}"
+                    echo -e "${GREEN}${ICON_SUCCESS} $(mole_t 'Cleanup legacy configuration')${NC}"
                 fi
             fi
-            echo -e "${GREEN}${ICON_SUCCESS} Touch ID is already enabled${NC}"
+            echo -e "${GREEN}${ICON_SUCCESS} $(mole_t 'Touch ID is already enabled')${NC}"
             return 0
         fi
 
@@ -150,7 +150,7 @@ enable_touchid() {
 
         # Refuse a directory target before staging, installing, or migrating legacy rules.
         if [[ -d "$PAM_SUDO_LOCAL_FILE" ]]; then
-            log_error "Refusing to write to directory: $PAM_SUDO_LOCAL_FILE"
+            log_error "$(mole_t 'Refusing to write to directory: ')${PAM_SUDO_LOCAL_FILE}"
             return 1
         fi
 
@@ -205,7 +205,7 @@ enable_touchid() {
 
     # Check if already configured (Legacy)
     if is_touchid_configured; then
-        echo -e "${GREEN}${ICON_SUCCESS} Touch ID is already enabled${NC}"
+        echo -e "${GREEN}${ICON_SUCCESS} $(mole_t 'Touch ID is already enabled')${NC}"
         return 0
     fi
 
@@ -255,16 +255,16 @@ disable_touchid() {
 
     if touchid_dry_run_enabled; then
         if ! is_touchid_configured; then
-            echo -e "${YELLOW}Touch ID is not currently enabled${NC}"
+            echo -e "${YELLOW}$(mole_t 'Touch ID is not currently enabled')${NC}"
         else
-            echo -e "${GREEN}${ICON_SUCCESS} [DRY RUN] Would disable Touch ID for sudo${NC}"
-            echo -e "${GRAY}${ICON_REVIEW} Target files: ${PAM_SUDO_FILE} and/or ${PAM_SUDO_LOCAL_FILE}${NC}"
+            echo -e "${GREEN}${ICON_SUCCESS} $(mole_t '[DRY RUN] Would disable Touch ID for sudo')${NC}"
+            echo -e "${GRAY}${ICON_REVIEW} $(mole_t 'Target files: ')${PAM_SUDO_FILE}$(mole_t ' and/or ')${PAM_SUDO_LOCAL_FILE}${NC}"
         fi
         return 0
     fi
 
     if ! is_touchid_configured; then
-        echo -e "${YELLOW}Touch ID is not currently enabled${NC}"
+        echo -e "${YELLOW}$(mole_t 'Touch ID is not currently enabled')${NC}"
         return 0
     fi
 
@@ -283,7 +283,7 @@ disable_touchid() {
                 _strip_pam_tid_to_file "$PAM_SUDO_FILE" "$temp_file" || return 1
                 secure_install_pam "$temp_file" "$PAM_SUDO_FILE"
             fi
-            echo -e "${GREEN}${ICON_SUCCESS} Touch ID disabled, removed from sudo_local${NC}"
+            echo -e "${GREEN}${ICON_SUCCESS} $(mole_t 'Touch ID disabled, removed from sudo_local')${NC}"
             echo ""
             log_operation "touchid" "REBUILT" "$PAM_SUDO_LOCAL_FILE" "touchid disabled"
             return 0
@@ -308,7 +308,7 @@ disable_touchid() {
         _strip_pam_tid_to_file "$PAM_SUDO_FILE" "$temp_file" || return 1
 
         if secure_install_pam "$temp_file" "$PAM_SUDO_FILE" 2> /dev/null; then
-            echo -e "${GREEN}${ICON_SUCCESS} Touch ID disabled${NC}"
+            echo -e "${GREEN}${ICON_SUCCESS} $(mole_t 'Touch ID disabled')${NC}"
             echo ""
             log_operation "touchid" "REBUILT" "$PAM_SUDO_FILE" "touchid disabled"
             return 0
@@ -328,7 +328,7 @@ show_menu() {
     echo ""
     show_status
     if is_touchid_configured; then
-        echo -ne "${PURPLE}${ICON_CONFIRM}${NC} Press ${GREEN}Enter${NC} to disable, ${GRAY}Q${NC} to quit: "
+        echo -ne "${PURPLE}${ICON_CONFIRM}${NC} $(mole_t 'Press ')${GREEN}Enter${NC}$(mole_t ' to disable, ')${GRAY}Q${NC}$(mole_t ' to quit: ')"
         if ! IFS= read -r -s -n1 key; then
             printf '\n'
             return 1
@@ -350,7 +350,7 @@ show_menu() {
                 ;;
         esac
     else
-        echo -ne "${PURPLE}${ICON_CONFIRM}${NC} Press ${GREEN}Enter${NC} to enable, ${GRAY}Q${NC} to quit: "
+        echo -ne "${PURPLE}${ICON_CONFIRM}${NC} $(mole_t 'Press ')${GREEN}Enter${NC}$(mole_t ' to enable, ')${GRAY}Q${NC}$(mole_t ' to quit: ')"
         if ! IFS= read -r -s -n1 key; then
             printf '\n'
             return 1
@@ -396,14 +396,14 @@ main() {
                 fi
                 ;;
             *)
-                log_error "Unknown command: $arg"
+                log_error "$(mole_t 'Unknown command: ')${arg}"
                 return 1
                 ;;
         esac
     done
 
     if touchid_dry_run_enabled; then
-        echo -e "${YELLOW}${ICON_DRY_RUN} DRY RUN MODE${NC}, No sudo authentication files will be modified"
+        echo -e "${YELLOW}${ICON_DRY_RUN} $(mole_t 'DRY RUN MODE')${NC}$(mole_t ', No sudo authentication files will be modified')"
         echo ""
     fi
 
@@ -421,7 +421,7 @@ main() {
             show_menu
             ;;
         *)
-            log_error "Unknown command: $command"
+            log_error "$(mole_t 'Unknown command: ')${command}"
             exit 1
             ;;
     esac

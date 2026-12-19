@@ -19,10 +19,12 @@ readonly MOLE_SQLITE_MAX_SIZE=104857600 # 100MB
 # Dry-run aware output.
 opt_msg() {
     local message="$1"
+    local _i18n_message=""
+    _mole_i18n_into _i18n_message "$message"
     if [[ "${MOLE_DRY_RUN:-0}" == "1" ]]; then
-        echo -e "  ${YELLOW}${ICON_DRY_RUN}${NC} $message"
+        echo -e "  ${YELLOW}${ICON_DRY_RUN}${NC} ${_i18n_message}"
     else
-        echo -e "  ${GREEN}${ICON_SUCCESS}${NC} $message"
+        echo -e "  ${GREEN}${ICON_SUCCESS}${NC} ${_i18n_message}"
     fi
 }
 
@@ -1236,7 +1238,7 @@ opt_legacy_overrides_audit() {
     local changed=0 skipped=0 failed=0 idx
     for idx in "${!found_keys[@]}"; do
         if command -v is_path_whitelisted > /dev/null 2>&1 && is_path_whitelisted "${found_plists[$idx]}"; then
-            opt_msg "Skipped (whitelisted): ${found_labels[$idx]}"
+            opt_msg "$(mole_t 'Skipped (whitelisted): ')$(mole_t "${found_labels[$idx]}")"
             skipped=$((skipped + 1))
             continue
         fi
@@ -2330,7 +2332,7 @@ execute_optimization() {
     if command -v is_whitelisted > /dev/null &&
         { is_whitelisted "$action" || { [[ -n "$legacy_action" ]] && is_whitelisted "$legacy_action"; }; }; then
         optimize_task_start
-        opt_msg "Skipped (whitelisted): $health_name"
+        opt_msg "$(mole_t 'Skipped (whitelisted): ')$(mole_t "$health_name")"
         optimize_task_result "$MOLE_OPTIMIZE_OUTCOME_SKIPPED"
         optimize_task_finish "$action"
         return 0

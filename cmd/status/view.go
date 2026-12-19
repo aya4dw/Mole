@@ -9,6 +9,7 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 
+	"github.com/tw93/mole/internal/i18n"
 	"github.com/tw93/mole/internal/units"
 )
 
@@ -19,7 +20,7 @@ func renderTerminalTooSmall(width, height int) string {
 		Width(width).
 		MaxWidth(width).
 		MaxHeight(height).
-		Render("Terminal too small. Enlarge the window to view status.")
+		Render(i18n.T("Terminal too small. Enlarge the window to view status."))
 }
 
 var (
@@ -162,10 +163,10 @@ func renderHeader(m MetricsSnapshot, errMsg string, animFrame int, termWidth int
 	}
 	compactHeader := termWidth <= 80
 
-	title := titleStyle.Render("Status")
+	title := titleStyle.Render(i18n.T("Status"))
 
 	scoreStyle := getScoreStyle(m.HealthScore)
-	scoreText := subtleStyle.Render("Health ") + scoreStyle.Render(fmt.Sprintf("● %d", m.HealthScore))
+	scoreText := subtleStyle.Render(i18n.T("Health ")) + scoreStyle.Render(fmt.Sprintf("● %d", m.HealthScore))
 	if errMsg == "" {
 		diagnosis := statusDiagnosisLine(m)
 		scoreText += " " + subtleStyle.Render(diagnosis)
@@ -204,7 +205,7 @@ func renderHeader(m MetricsSnapshot, errMsg string, animFrame int, termWidth int
 		optionalInfoParts = append(optionalInfoParts, m.Hardware.OSVersion)
 	}
 	if !compactHeader && m.Uptime != "" {
-		uptimeText := "up " + m.Uptime
+		uptimeText := i18n.T("up ") + m.Uptime
 		switch uptimeSeverity(m.UptimeSeconds) {
 		case "danger":
 			uptimeText = dangerStyle.Render(uptimeText + " ↻")
@@ -277,9 +278,9 @@ func renderHeader(m MetricsSnapshot, errMsg string, animFrame int, termWidth int
 
 	if errMsg != "" {
 		if mole == "" {
-			return lipgloss.JoinVertical(lipgloss.Left, headerLine, "", dangerStyle.Render("ERROR: "+errMsg)), ""
+			return lipgloss.JoinVertical(lipgloss.Left, headerLine, "", dangerStyle.Render(i18n.T("ERROR: ")+errMsg)), ""
 		}
-		return lipgloss.JoinVertical(lipgloss.Left, headerLine, "", mole, dangerStyle.Render("ERROR: "+errMsg)), ""
+		return lipgloss.JoinVertical(lipgloss.Left, headerLine, "", mole, dangerStyle.Render(i18n.T("ERROR: ")+errMsg)), ""
 	}
 	if mole == "" {
 		return headerLine, ""
@@ -391,7 +392,7 @@ func renderCPUCard(cpu CPUStatus, thermal ThermalStatus, cpuCores int) cardData 
 	lines = append(lines, fmt.Sprintf("Total  %s  %s", usageBar, headerText))
 
 	if cpu.PerCoreEstimated {
-		lines = append(lines, subtleStyle.Render("Per-core data unavailable, using averaged load"))
+		lines = append(lines, subtleStyle.Render(i18n.T("Per-core data unavailable, using averaged load")))
 	} else if len(cpu.PerCore) > 0 {
 		type coreUsage struct {
 			idx int
@@ -478,11 +479,11 @@ func renderMemoryCard(mem MemoryStatus, cardWidth int) cardData {
 	// usual state and a line that always reads normal is noise.
 	switch mem.Pressure {
 	case "warn":
-		lines = append(lines, warnStyle.Render("Status warn"))
+		lines = append(lines, warnStyle.Render(i18n.T("Status warn")))
 	case "critical":
-		lines = append(lines, dangerStyle.Render("Status critical"))
+		lines = append(lines, dangerStyle.Render(i18n.T("Status critical")))
 	}
-	return cardData{icon: iconMemory, title: "Memory", lines: lines}
+	return cardData{icon: iconMemory, title: i18n.T("Memory"), lines: lines}
 }
 
 func formatMemoryDetailLine(label string, value string, available uint64, cardWidth int) string {
@@ -496,7 +497,7 @@ func formatMemoryDetailLine(label string, value string, available uint64, cardWi
 func renderDiskCard(disks []DiskStatus, io DiskIOStatus, _ uint64, _ bool, cardWidth int) cardData {
 	var lines []string
 	if len(disks) == 0 {
-		lines = append(lines, subtleStyle.Render("Collecting..."))
+		lines = append(lines, subtleStyle.Render(i18n.T("Collecting...")))
 	} else {
 		internal, external := splitDisks(disks)
 		type diskRow struct {
@@ -524,7 +525,7 @@ func renderDiskCard(disks []DiskStatus, io DiskIOStatus, _ uint64, _ bool, cardW
 			lines = append(lines, formatDiskLineWidth(r.label, r.disk, barWidth))
 		}
 		if len(lines) == 0 {
-			lines = append(lines, subtleStyle.Render("No disks detected"))
+			lines = append(lines, subtleStyle.Render(i18n.T("No disks detected")))
 		} else if len(disks) == 1 {
 			lines = append(lines, formatDiskMetaLine(disks[0]))
 		}
@@ -533,7 +534,7 @@ func renderDiskCard(disks []DiskStatus, io DiskIOStatus, _ uint64, _ bool, cardW
 		}
 	}
 	lines = append(lines, formatDiskIOLine(io))
-	return cardData{icon: iconDisk, title: "Disk", lines: lines}
+	return cardData{icon: iconDisk, title: i18n.T("Disk"), lines: lines}
 }
 
 func splitDisks(disks []DiskStatus) (internal, external []DiskStatus) {
@@ -617,7 +618,7 @@ func formatDiskSMARTLine(disks []DiskStatus) string {
 				continue
 			}
 			if len(disks) == 1 {
-				failingLabels = append(failingLabels, dangerStyle.Render("Failing"))
+				failingLabels = append(failingLabels, dangerStyle.Render(i18n.T("Failing")))
 				continue
 			}
 			failingLabels = append(failingLabels,
@@ -630,7 +631,7 @@ func formatDiskSMARTLine(disks []DiskStatus) string {
 		return ""
 	}
 
-	failingLabels = append(failingLabels, dangerStyle.Render("Back up now"))
+	failingLabels = append(failingLabels, dangerStyle.Render(i18n.T("Back up now")))
 	return fmt.Sprintf("%-*s %s", metricLabelWidth, "SMART", strings.Join(failingLabels, " · "))
 }
 
@@ -680,9 +681,9 @@ func renderProcessCard(procs []ProcessInfo, cardWidth int) cardData {
 		lines = append(lines, strings.TrimRight(line, " "))
 	}
 	if len(lines) == 0 {
-		lines = append(lines, subtleStyle.Render("Collecting..."))
+		lines = append(lines, subtleStyle.Render(i18n.T("Collecting...")))
 	}
-	return cardData{icon: iconProcs, title: "Processes", lines: lines}
+	return cardData{icon: iconProcs, title: i18n.T("Processes"), lines: lines}
 }
 
 func processBar(percent float64, cardWidth int) string {
@@ -737,7 +738,7 @@ func buildCards(m MetricsSnapshot, width int, cpuCores int, batteryProbed bool) 
 		if hasRenderedProcessData {
 			processCard.lines = append([]string{warnStyle.Render("UNKNOWN")}, processCard.lines...)
 		} else if hasActiveProcessAlert || m.ProcessCollectedAt != nil || m.ZombieCount != nil {
-			processCard.lines = []string{warnStyle.Render("UNKNOWN · process sample unavailable")}
+			processCard.lines = []string{warnStyle.Render(i18n.T("UNKNOWN · process sample unavailable"))}
 		}
 	}
 	cards := []cardData{
@@ -781,7 +782,7 @@ func renderNetworkCard(netStats []NetworkStatus, history NetworkHistory, proxy P
 	}
 
 	if len(netStats) == 0 {
-		lines = append(lines, subtleStyle.Render("Collecting..."))
+		lines = append(lines, subtleStyle.Render(i18n.T("Collecting...")))
 	} else {
 		// Calculate dynamic width
 		// Layout: "Down   " (7) + graph + "  " (2) + rate (approx 10-12)
@@ -810,7 +811,7 @@ func renderNetworkCard(netStats []NetworkStatus, history NetworkHistory, proxy P
 			lines = append(lines, strings.Join(infoParts, " · "))
 		}
 	}
-	return cardData{icon: iconNetwork, title: "Network", lines: lines}
+	return cardData{icon: iconNetwork, title: i18n.T("Network"), lines: lines}
 }
 
 // 8 levels: ▁▂▃▄▅▆▇█
@@ -870,14 +871,14 @@ func renderBatteryCard(batts []BatteryStatus, thermal ThermalStatus, probed bool
 		// without the layout jumping.
 		lines = append(lines,
 			fmt.Sprintf("Level  %s  %6s", batteryProgressBar(0), placeholderValue),
-			fmt.Sprintf("Health %s  %6s", batteryProgressBar(0), placeholderValue),
+			fmt.Sprintf("%s%s  %6s", i18n.T("Health "), batteryProgressBar(0), placeholderValue),
 			subtleStyle.Render(placeholderValue),
 		)
 	} else if len(batts) == 0 {
 		if thermal.SystemPower > 0 {
 			lines = append(lines, fmt.Sprintf("Draw   %.1fW", thermal.SystemPower))
 		}
-		lines = append(lines, subtleStyle.Render("No battery"))
+		lines = append(lines, subtleStyle.Render(i18n.T("No battery")))
 	} else {
 		b := batts[0]
 		statusLower := strings.ToLower(b.Status)
@@ -895,7 +896,7 @@ func renderBatteryCard(batts []BatteryStatus, thermal ThermalStatus, probed bool
 			} else if b.Capacity < 85 {
 				capacityText = warnStyle.Render(capacityText)
 			}
-			lines = append(lines, fmt.Sprintf("Health %s  %s", batteryProgressBar(float64(b.Capacity)), capacityText))
+			lines = append(lines, fmt.Sprintf("%s%s  %s", i18n.T("Health "), batteryProgressBar(float64(b.Capacity)), capacityText))
 		}
 
 		statusStyle := subtleStyle
@@ -957,7 +958,7 @@ func renderBatteryCard(batts []BatteryStatus, thermal ThermalStatus, probed bool
 		lines = append(lines, strings.Join(summaryParts, " · "))
 	}
 
-	return cardData{icon: iconBattery, title: "Power", lines: lines}
+	return cardData{icon: iconBattery, title: i18n.T("Power"), lines: lines}
 }
 
 func isPoweredByAC(statusLower string) bool {

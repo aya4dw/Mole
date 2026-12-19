@@ -5,10 +5,22 @@
 
 set -euo pipefail
 
+# Freeze the display language before the C locale is forced below and before
+# the root guard prints. i18n.sh is dependency-free and self-guarding; the
+# later common.sh load re-sources it as a no-op. A layout reached through a
+# symlink without lib/ keeps an identity fallback until the real module loads.
+_mole_i18n_lib="$(cd "$(dirname "${BASH_SOURCE[0]}")/../lib/core" 2> /dev/null && pwd || true)/i18n.sh"
+# shellcheck source=lib/core/i18n.sh
+[[ -f "$_mole_i18n_lib" ]] && source "$_mole_i18n_lib"
+unset _mole_i18n_lib
+declare -F mole_t > /dev/null 2>&1 || mole_t() { printf '%s' "${1:-}"; }
+declare -F mole_ln > /dev/null 2>&1 || mole_ln() { printf '%s\n' "${1:-}"; }
+declare -F _mole_i18n_into > /dev/null 2>&1 || _mole_i18n_into() { printf -v "$1" '%s' "${2:-}"; }
+
 # User state and installed tools must never run with inherited root privileges.
 # Individual maintenance operations request administrator access themselves.
 if [[ "$EUID" -eq 0 ]]; then
-    printf '%s\n' 'Run Mole without sudo; it requests administrator access when needed.' >&2
+    printf '%s\n' "$(mole_t 'Run Mole without sudo; it requests administrator access when needed.')" >&2
     exit 1
 fi
 
@@ -31,7 +43,7 @@ source "$SCRIPT_DIR/lib/manage/whitelist.sh"
 
 print_header() {
     printf '\n'
-    echo -e "${PURPLE_BOLD}Optimize${NC}"
+    echo -e "${PURPLE_BOLD}$(mole_t 'Optimize')${NC}"
 }
 
 # Extract a simple numeric value from JSON by key without a jq dependency.
@@ -150,7 +162,10 @@ show_system_health() {
         'BEGIN { printf "%.0f %.0f %.0f %.0f %.0f", mu, mt, du, dt, ut }' 2> /dev/null || echo "0 0 0 0 0")
     read -r mem_used mem_total disk_used disk_total uptime <<< "$rounded"
 
-    printf "${ICON_ADMIN} System  %s/%s GB RAM | %s/%s GB Disk | Uptime %sd\n" \
+    local _sys_fmt
+    _sys_fmt="$(mole_t ' System  %s/%s GB RAM | %s/%s GB Disk | Uptime %sd')"
+    # shellcheck disable=SC2059  # The translated format string carries the %s slots itself.
+    printf "${ICON_ADMIN}${_sys_fmt}\n" \
         "$mem_used" "$mem_total" "$disk_used" "$disk_total" "$uptime"
 }
 
@@ -162,7 +177,7 @@ announce_action() {
     else
         echo ""
     fi
-    echo -e "${BLUE}${ICON_ARROW} ${name}${NC}"
+    echo -e "${BLUE}${ICON_ARROW} $(mole_t "$name")${NC}"
 }
 
 cleanup_all() {
@@ -227,8 +242,8 @@ main() {
                 exit 0
                 ;;
             *)
-                echo "Unknown optimize option: $arg" >&2
-                echo "Use 'mo optimize --help' for supported options." >&2
+                echo "$(mole_t 'Unknown optimize option: ')${arg}" >&2
+                mole_ln "Use 'mo optimize --help' for supported options." >&2
                 exit 1
                 ;;
         esac
@@ -246,17 +261,17 @@ main() {
 
     # Dry-run indicator.
     if [[ "${MOLE_DRY_RUN:-0}" == "1" ]]; then
-        echo -e "${YELLOW}${ICON_DRY_RUN} DRY RUN MODE${NC}, No files will be modified\n"
+        echo -e "${YELLOW}${ICON_DRY_RUN} $(mole_t 'DRY RUN MODE')${NC}$(mole_t ', No files will be modified')\n"
     fi
 
     if ! command -v bc > /dev/null 2>&1; then
-        echo -e "${YELLOW}${ICON_ERROR}${NC} Missing dependency: bc"
-        echo -e "${GRAY}Install with: ${GREEN}brew install bc${NC}"
+        echo -e "${YELLOW}${ICON_ERROR}${NC} $(mole_t 'Missing dependency: bc')"
+        echo -e "${GRAY}$(mole_t 'Install with: ') ${GREEN}brew install bc${NC}"
         exit 1
     fi
 
     if [[ -t 1 ]]; then
-        start_inline_spinner "Collecting system info..."
+        start_inline_spinner "$(mole_t 'Collecting system info...')"
     fi
 
     if ! health_json=$(generate_health_json 2> /dev/null); then
@@ -274,7 +289,7 @@ main() {
         fi
         echo ""
         log_error "Invalid system health data format"
-        echo -e "${GRAY}${ICON_REVIEW}${NC} Check if awk, sysctl, and df commands are available"
+        echo -e "${GRAY}${ICON_REVIEW}${NC} $(mole_t 'Check if awk, sysctl, and df commands are available')"
         exit 1
     fi
 
@@ -290,7 +305,7 @@ main() {
                 IFS=', '
                 echo "${CURRENT_WHITELIST_PATTERNS[*]}"
             )
-            echo -e "${ICON_ADMIN} Active Whitelist: ${patterns_list}"
+            echo -e "${ICON_ADMIN} $(mole_t 'Active Whitelist: ')${patterns_list}"
         fi
     fi
 

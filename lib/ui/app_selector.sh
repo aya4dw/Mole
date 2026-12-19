@@ -123,7 +123,7 @@ select_apps_for_uninstall() {
     # alternate screen.
     if [[ $app_count -gt 100 && "${MOLE_ALT_SCREEN_ACTIVE:-}" != "1" ]]; then
         if [[ -t 2 ]]; then
-            printf "\rPreparing %d applications...    " "$app_count" >&2
+            printf '\r%s%s%s' "$(mole_t 'Preparing ')" "$app_count" "$(mole_t ' applications...    ')" >&2
         fi
     fi
 
@@ -229,7 +229,7 @@ select_apps_for_uninstall() {
     # Use paginated menu - result will be stored in MOLE_SELECTION_RESULT
     # Note: paginated_multi_select enters alternate screen and handles clearing
     MOLE_SELECTION_RESULT=""
-    paginated_multi_select "Select Apps to Remove" "${menu_options[@]}"
+    paginated_multi_select "$(mole_t 'Select Apps to Remove')" "${menu_options[@]}"
     local exit_code=$?
 
     # Clean env leakage for safety
@@ -240,7 +240,7 @@ select_apps_for_uninstall() {
     fi
 
     if [[ -z "$MOLE_SELECTION_RESULT" ]]; then
-        echo "No apps selected"
+        mole_ln 'No apps selected'
         return 1
     fi
 

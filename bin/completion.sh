@@ -24,7 +24,7 @@ purge_option_words="--paths --dry-run -n --yes --include-empty --debug --help -h
 
 emit_zsh_subcommands() {
     for entry in "${MOLE_COMMANDS[@]}"; do
-        printf "        '%s:%s'\n" "${entry%%:*}" "${entry#*:}"
+        printf "        '%s:%s'\n" "${entry%%:*}" "$(mole_t "${entry#*:}")"
     done
 }
 
@@ -33,7 +33,7 @@ emit_fish_completions() {
     for entry in "${MOLE_COMMANDS[@]}"; do
         local name="${entry%%:*}"
         local desc="${entry#*:}"
-        printf 'complete -f -c %s -n "__fish_mole_no_subcommand" -a %s -d "%s"\n' "$cmd" "$name" "$desc"
+        printf 'complete -f -c %s -n "__fish_mole_no_subcommand" -a %s -d "%s"\n' "$cmd" "$name" "$(mole_t "$desc")"
     done
 
     printf '\n'
@@ -153,7 +153,7 @@ fi
 # Auto-install mode when run without arguments
 if [[ $# -eq 0 ]]; then
     if [[ "${MOLE_DRY_RUN:-0}" == "1" ]]; then
-        echo -e "${YELLOW}${ICON_DRY_RUN} DRY RUN MODE${NC}, shell config files will not be modified"
+        echo -e "${YELLOW}${ICON_DRY_RUN} $(mole_t 'DRY RUN MODE')${NC}$(mole_t ', shell config files will not be modified')"
         echo ""
     fi
 
@@ -188,11 +188,11 @@ if [[ $# -eq 0 ]]; then
         fi
 
         if [[ "${MOLE_DRY_RUN:-0}" == "1" ]]; then
-            echo -e "${GRAY}${ICON_REVIEW} [DRY RUN] Would write Fish completions to:${NC}"
+            echo -e "${GRAY}${ICON_REVIEW} $(mole_t '[DRY RUN] Would write Fish completions to:')${NC}"
             echo "  $mole_file"
             echo "  $mo_file"
             echo ""
-            echo -e "${GREEN}${ICON_SUCCESS}${NC} Dry run complete, no changes made"
+            echo -e "${GREEN}${ICON_SUCCESS}${NC} $(mole_t 'Dry run complete, no changes made')"
             exit 0
         fi
 
@@ -204,14 +204,14 @@ if [[ $# -eq 0 ]]; then
         # Prompt only on first install; silently update if files exist
         if [[ ! -f "$mole_file" ]]; then
             echo ""
-            echo -e "${GRAY}Will write Fish completions to:${NC}"
+            echo -e "${GRAY}$(mole_t 'Will write Fish completions to:')${NC}"
             echo "  $mole_file"
             echo "  $mo_file"
             echo ""
-            echo -ne "${PURPLE}${ICON_ARROW}${NC} Enable completion for ${GREEN}fish${NC}? ${GRAY}Enter confirm / Q cancel${NC}: "
+            echo -ne "${PURPLE}${ICON_ARROW}${NC} $(mole_t 'Enable completion for ')${GREEN}fish${NC}$(mole_t '? ')${GRAY}$(mole_t 'Enter confirm / Q cancel')${NC}: "
             if ! IFS= read -r -s -n1 key; then
                 echo ""
-                echo -e "${YELLOW}Cancelled${NC}"
+                echo -e "${YELLOW}$(mole_t 'Cancelled')${NC}"
                 exit 1
             fi
             drain_pending_input
@@ -219,7 +219,7 @@ if [[ $# -eq 0 ]]; then
 
             case "$key" in
                 $'\e' | [Qq] | [Nn])
-                    echo -e "${YELLOW}Cancelled${NC}"
+                    echo -e "${YELLOW}$(mole_t 'Cancelled')${NC}"
                     exit 0
                     ;;
                 "" | $'\n' | $'\r' | [Yy]) ;;
@@ -237,7 +237,7 @@ if [[ $# -eq 0 ]]; then
         printf 'source %s\n' "$mole_file" >> "$mo_file"
 
         if [[ -f "$mole_file" ]]; then
-            echo -e "${GREEN}${ICON_SUCCESS}${NC} Fish completions written to $fish_dir"
+            echo -e "${GREEN}${ICON_SUCCESS}${NC} $(mole_t 'Fish completions written to ')${fish_dir}"
         fi
         echo ""
         exit 0
@@ -256,7 +256,7 @@ if [[ $# -eq 0 ]]; then
             completion_line='if output="$('"$completion_name"' completion zsh 2>/dev/null)"; then eval "$output"; fi'
             ;;
         *)
-            log_error "Unsupported shell: $current_shell"
+            log_error "$(mole_t 'Unsupported shell: ')${current_shell}"
             echo "  mole completion <bash|zsh|fish>"
             exit 1
             ;;
@@ -265,12 +265,12 @@ if [[ $# -eq 0 ]]; then
     if [[ -z "$completion_name" ]]; then
         if [[ -f "$config_file" ]] && grep -Eq "$MOLE_COMPLETION_LINE_PATTERN" "$config_file" 2> /dev/null; then
             if [[ "${MOLE_DRY_RUN:-0}" == "1" ]]; then
-                echo -e "${GRAY}${ICON_REVIEW} [DRY RUN] Would remove stale completion entries from $config_file${NC}"
+                echo -e "${GRAY}${ICON_REVIEW} $(mole_t '[DRY RUN] Would remove stale completion entries from ')${config_file}${NC}"
                 echo ""
             else
                 target="$(_completion_rc_target "$config_file")" || exit 1
                 _completion_strip_mole_lines "$target" || exit 1
-                echo -e "${GREEN}${ICON_SUCCESS}${NC} Removed stale completion entries from $config_file"
+                echo -e "${GREEN}${ICON_SUCCESS}${NC} $(mole_t 'Removed stale completion entries from ')${config_file}"
                 echo ""
             fi
         fi
@@ -281,7 +281,7 @@ if [[ $# -eq 0 ]]; then
     # Check if already installed and normalize to latest line
     if [[ -f "$config_file" ]] && grep -Eq "$MOLE_COMPLETION_LINE_PATTERN" "$config_file" 2> /dev/null; then
         if [[ "${MOLE_DRY_RUN:-0}" == "1" ]]; then
-            echo -e "${GRAY}${ICON_REVIEW} [DRY RUN] Would normalize completion entry in $config_file${NC}"
+            echo -e "${GRAY}${ICON_REVIEW} $(mole_t '[DRY RUN] Would normalize completion entry in ')${config_file}${NC}"
             echo ""
             exit 0
         fi
@@ -294,25 +294,25 @@ if [[ $# -eq 0 ]]; then
             echo "$completion_line"
         } >> "$config_file"
         echo ""
-        echo -e "${GREEN}${ICON_SUCCESS}${NC} Shell completion updated in $config_file"
+        echo -e "${GREEN}${ICON_SUCCESS}${NC} $(mole_t 'Shell completion updated in ')${config_file}"
         echo ""
         exit 0
     fi
 
     # Prompt user for installation
     echo ""
-    echo -e "${GRAY}Will add to ${config_file}:${NC}"
+    echo -e "${GRAY}$(mole_t 'Will add to ')${config_file}$(mole_t ':')${NC}"
     echo "  $completion_line"
     echo ""
     if [[ "${MOLE_DRY_RUN:-0}" == "1" ]]; then
-        echo -e "${GREEN}${ICON_SUCCESS}${NC} Dry run complete, no changes made"
+        echo -e "${GREEN}${ICON_SUCCESS}${NC} $(mole_t 'Dry run complete, no changes made')"
         exit 0
     fi
 
-    echo -ne "${PURPLE}${ICON_ARROW}${NC} Enable completion for ${GREEN}${current_shell}${NC}? ${GRAY}Enter confirm / Q cancel${NC}: "
+    echo -ne "${PURPLE}${ICON_ARROW}${NC} $(mole_t 'Enable completion for ')${GREEN}${current_shell}${NC}$(mole_t '? ')${GRAY}$(mole_t 'Enter confirm / Q cancel')${NC}: "
     if ! IFS= read -r -s -n1 key; then
         echo ""
-        echo -e "${YELLOW}Cancelled${NC}"
+        echo -e "${YELLOW}$(mole_t 'Cancelled')${NC}"
         exit 1
     fi
     drain_pending_input
@@ -320,7 +320,7 @@ if [[ $# -eq 0 ]]; then
 
     case "$key" in
         $'\e' | [Qq] | [Nn])
-            echo -e "${YELLOW}Cancelled${NC}"
+            echo -e "${YELLOW}$(mole_t 'Cancelled')${NC}"
             exit 0
             ;;
         "" | $'\n' | $'\r' | [Yy]) ;;
@@ -349,10 +349,10 @@ if [[ $# -eq 0 ]]; then
         echo "$completion_line"
     } >> "$config_file"
 
-    echo -e "${GREEN}${ICON_SUCCESS}${NC} Completion added to $config_file"
+    echo -e "${GREEN}${ICON_SUCCESS}${NC} $(mole_t 'Completion added to ')${config_file}"
     echo ""
     echo ""
-    echo -e "${GRAY}To activate now:${NC}"
+    echo -e "${GRAY}$(mole_t 'To activate now:')${NC}"
     echo -e "  ${GREEN}source $config_file${NC}"
     exit 0
 fi

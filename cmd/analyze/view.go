@@ -12,6 +12,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
+	"github.com/tw93/mole/internal/i18n"
 )
 
 // View renders the TUI.
@@ -76,7 +77,7 @@ func (m model) viewContent() string {
 			if totalLabel != "" {
 				suffixWidth = displayWidth("  |  Total: ") + displayWidth(totalLabel)
 			}
-			if avail := m.width - displayWidth("Analyze Disk  ") - suffixWidth; avail >= 12 {
+			if avail := m.width - displayWidth(i18n.T("Analyze Disk  ")) - suffixWidth; avail >= 12 {
 				shownPath = truncateMiddle(shownPath, avail)
 			}
 		}
@@ -534,7 +535,7 @@ func (m model) listViewport(isLargeFiles bool) int {
 }
 
 func (m model) writeOverviewStatus(b *strings.Builder) {
-	const prompt = "Select a location to explore:"
+	prompt := i18n.T("Select a location to explore:")
 	status := m.status
 	inlineWidth := displayWidth(prompt) + 2 + displayWidth(spinnerFrames[m.spinner]) + 1 + displayWidth(status)
 	if m.width > 0 && inlineWidth > m.width {
@@ -687,7 +688,7 @@ func (m model) copyHint() footerHint {
 	if m.copyNotice != "" {
 		return footerHint{m.copyNotice, copyNoticePriority}
 	}
-	return footerHint{"C Copy", 1}
+	return footerHint{i18n.T("C Copy"), 1}
 }
 
 func (m model) footerLine() string {
@@ -696,108 +697,108 @@ func (m model) footerLine() string {
 			return fitFooterHints(m.width, []footerHint{
 				{"↑↓←→", 0},
 				{"Enter", 5},
-				{"R Refresh", 4},
-				{"O Open", 3},
-				{"P Preview", 2},
+				{i18n.T("R Refresh"), 4},
+				{i18n.T("O Open"), 3},
+				{i18n.T("P Preview"), 2},
 				m.copyHint(),
-				{"F File", 1},
-				{"Esc Back", 0},
-				{"Q/Ctrl+C Quit", 0},
+				{i18n.T("F File"), 1},
+				{i18n.T("Esc Back"), 0},
+				{i18n.T("Q/Ctrl+C Quit"), 0},
 			})
 		}
 		return fitFooterHints(m.width, []footerHint{
 			{"↑↓→", 0},
 			{"Enter", 5},
-			{"R Refresh", 4},
-			{"O Open", 3},
-			{"P Preview", 2},
+			{i18n.T("R Refresh"), 4},
+			{i18n.T("O Open"), 3},
+			{i18n.T("P Preview"), 2},
 			m.copyHint(),
-			{"F File", 1},
-			{"Esc/Q Quit", 0},
+			{i18n.T("F File"), 1},
+			{i18n.T("Esc/Q Quit"), 0},
 		})
 	}
 	if m.showLargeFiles {
 		if m.largeFiltering {
 			return fitFooterHints(m.width, []footerHint{
-				{"Type to filter", 2},
-				{"Enter Apply", 0},
-				{"Esc Clear", 0},
-				{"Ctrl+C Quit", 1},
+				{i18n.T("Type to filter"), 2},
+				{i18n.T("Enter Apply"), 0},
+				{i18n.T("Esc Clear"), 0},
+				{i18n.T("Ctrl+C Quit"), 1},
 			})
 		}
 		if m.largeFilter != "" {
 			return fitFooterHints(m.width, []footerHint{
 				{"↑↓←", 0},
-				{"Space Select", 0},
-				{"/ Edit", 4},
-				{"Esc Clear filter", 0},
-				{"O Open", 3},
-				{"P Preview", 2},
+				{i18n.T("Space Select"), 0},
+				{i18n.T("/ Edit"), 4},
+				{i18n.T("Esc Clear filter"), 0},
+				{i18n.T("O Open"), 3},
+				{i18n.T("P Preview"), 2},
 				m.copyHint(),
-				{"F File", 1},
-				{"⌫ Del", 0},
-				{"Q Quit", 0},
+				{i18n.T("F File"), 1},
+				{i18n.T("⌫ Del"), 0},
+				{i18n.T("Q Quit"), 0},
 			})
 		}
 		delLabel := "⌫ Del"
-		escLabel := "Esc Back"
+		escLabel := i18n.T("Esc Back")
 		if selectCount := len(m.largeMultiSelected); selectCount > 0 {
 			delLabel = fmt.Sprintf("⌫ Del %d", selectCount)
-			escLabel = "Esc Clear"
+			escLabel = i18n.T("Esc Clear")
 		}
 		return fitFooterHints(m.width, []footerHint{
 			{"↑↓←", 0},
-			{"Space Select", 0},
+			{i18n.T("Space Select"), 0},
 			{"/ Filter", 5},
-			{"R Refresh", 4},
-			{"O Open", 3},
-			{"P Preview", 2},
+			{i18n.T("R Refresh"), 4},
+			{i18n.T("O Open"), 3},
+			{i18n.T("P Preview"), 2},
 			m.copyHint(),
-			{"F File", 1},
+			{i18n.T("F File"), 1},
 			{delLabel, 0},
 			{escLabel, 0},
-			{"Q/Ctrl+C Quit", 0},
+			{i18n.T("Q/Ctrl+C Quit"), 0},
 		})
 	}
 	if m.entryFiltering {
 		return fitFooterHints(m.width, []footerHint{
-			{"Type to filter", 2},
-			{"Enter Apply", 0},
-			{"Esc Clear", 0},
-			{"Ctrl+C Quit", 1},
+			{i18n.T("Type to filter"), 2},
+			{i18n.T("Enter Apply"), 0},
+			{i18n.T("Esc Clear"), 0},
+			{i18n.T("Ctrl+C Quit"), 1},
 		})
 	}
 	if m.entryFilter != "" {
 		return fitFooterHints(m.width, []footerHint{
 			{"↑↓←→", 0},
 			{"Enter", 4},
-			{"Space Select", 0},
+			{i18n.T("Space Select"), 0},
 			{"/ Edit", 5},
-			{"Esc Clear filter", 0},
-			{"O Open", 3},
-			{"P Preview", 2},
+			{i18n.T("Esc Clear filter"), 0},
+			{i18n.T("O Open"), 3},
+			{i18n.T("P Preview"), 2},
 			m.copyHint(),
-			{"F File", 1},
-			{"⌫ Del", 0},
-			{"Q Quit", 0},
+			{i18n.T("F File"), 1},
+			{i18n.T("⌫ Del"), 0},
+			{i18n.T("Q Quit"), 0},
 		})
 	}
 	delLabel := "⌫ Del"
-	escLabel := "Esc Back"
+	escLabel := i18n.T("Esc Back")
 	if selectCount := len(m.multiSelected); selectCount > 0 {
 		delLabel = fmt.Sprintf("⌫ Del %d", selectCount)
-		escLabel = "Esc Clear"
+		escLabel = i18n.T("Esc Clear")
 	}
 	hints := []footerHint{
 		{"↑↓←→", 0},
-		{"Space Select", 0},
+		{i18n.T("Space Select"), 0},
 		{"Enter", 5},
 		{"/ Filter", 6},
-		{"R Refresh", 4},
-		{"O Open", 3},
-		{"P Preview", 2},
+		{i18n.T("R Refresh"), 4},
+		{i18n.T("O Open"), 3},
+		{i18n.T("P Preview"), 2},
 		m.copyHint(),
-		{"F File", 1},
+		{i18n.T("F File"), 1},
 		{delLabel, 0},
 	}
 	if largeFileCount := len(m.largeFiles); largeFileCount > 0 {
@@ -805,7 +806,7 @@ func (m model) footerLine() string {
 	}
 	hints = append(hints,
 		footerHint{escLabel, 0},
-		footerHint{"Q/Ctrl+C Quit", 0},
+		footerHint{i18n.T("Q/Ctrl+C Quit"), 0},
 	)
 	return fitFooterHints(m.width, hints)
 }

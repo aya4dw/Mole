@@ -166,6 +166,13 @@ Mole 会删除文件，所以会先校验路径、保护共享和系统目录，
 
 Mole 无需配置即可运行。以下环境变量用于适配慢速磁盘、卡住的网络或云挂载；仅当 Mole 提示某一步 `timed out` 时才需要调大对应的超时。
 
+**界面语言**：Mole 的菜单、帮助与交互提示会跟随系统语言——系统语言为中文时自动显示简体中文，其余环境显示英文。也可以用 `MOLE_LANG` 强制指定：
+
+```bash
+MOLE_LANG=zh mo clean   # 强制中文
+MOLE_LANG=en mo clean   # 强制英文
+```
+
 - `MOLE_TIMEOUT_QUICK_DETECT_SEC` (2): 命令可用性探测
 - `MOLE_TIMEOUT_SHORT_QUERY_SEC` (3): 轻量查询，如 `df` 与 `tmutil status`
 - `MOLE_TIMEOUT_MEDIUM_PROBE_SEC` (5): 遍历目录树或访问网络的探测

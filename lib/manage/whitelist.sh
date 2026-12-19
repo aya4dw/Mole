@@ -48,10 +48,10 @@ save_whitelist_patterns() {
 
     if [[ "$mode" == "optimize" ]]; then
         config_file="$WHITELIST_CONFIG_OPTIMIZE"
-        header_text="# Mole Optimization Whitelist - These checks will be skipped during optimization"
+        header_text="# $(mole_t 'Mole Optimization Whitelist - These checks will be skipped during optimization')"
     else
         config_file="$WHITELIST_CONFIG_CLEAN"
-        header_text="# Mole Whitelist - Protected paths won't be deleted\n${WHITELIST_CLEAN_FORMAT_PREFIX}${WHITELIST_CLEAN_FORMAT_VERSION}\n# Saved selections replace optional defaults; built-in safety protections still apply.\n# Add one pattern per line to keep items safe."
+        header_text="# $(mole_t "Mole Whitelist - Protected paths won't be deleted")\n${WHITELIST_CLEAN_FORMAT_PREFIX}${WHITELIST_CLEAN_FORMAT_VERSION}\n# $(mole_t 'Saved selections replace optional defaults; built-in safety protections still apply.')\n# $(mole_t 'Add one pattern per line to keep items safe.')"
     fi
 
     ensure_user_file "$config_file"
@@ -406,8 +406,8 @@ manage_whitelist_categories() {
         active_config_file="$WHITELIST_CONFIG_OPTIMIZE"
         local display_config
         display_config=$(mole_tilde_path "$active_config_file")
-        menu_title="Whitelist Manager, Select optimize tasks to ignore
-${GRAY}Edit: ${display_config}${NC}"
+        menu_title="$(mole_t 'Whitelist Manager, Select optimize tasks to ignore')
+${GRAY}$(mole_t 'Edit: ')${display_config}${NC}"
     else
         items_source=$(get_all_cache_items)
         active_config_file="$WHITELIST_CONFIG_CLEAN"
@@ -417,8 +417,8 @@ ${GRAY}Edit: ${display_config}${NC}"
         # whole feature and did not know the file also takes arbitrary paths,
         # so a cache Mole cleans but does not list looked unprotectable
         # (discussion #1436). Say what the file accepts, not just where it is.
-        menu_title="Whitelist Manager, Select caches to protect
-${GRAY}Edit: ${display_config}, any path added there is protected too${NC}"
+        menu_title="$(mole_t 'Whitelist Manager, Select caches to protect')
+${GRAY}$(mole_t 'Edit: ')${display_config}$(mole_t ', any path added there is protected too')${NC}"
     fi
 
     while IFS='|' read -r display_name pattern _; do
@@ -427,7 +427,7 @@ ${GRAY}Edit: ${display_config}, any path added there is protected too${NC}"
 
         cache_items+=("$display_name")
         cache_patterns+=("$pattern")
-        menu_options+=("$display_name")
+        menu_options+=("$(mole_t "$display_name")")
 
         index=$((index + 1))
     done <<< "$items_source"
@@ -515,7 +515,7 @@ ${GRAY}Edit: ${display_config}, any path added there is protected too${NC}"
     unset MOLE_PRESELECTED_INDICES
 
     if [[ $exit_code -ne 0 ]]; then
-        echo -e "${GRAY}Cancelled, no changes saved${NC}"
+        echo -e "${GRAY}$(mole_t 'Cancelled, no changes saved')${NC}"
         return 0
     fi
 
@@ -554,15 +554,15 @@ ${GRAY}Edit: ${display_config}, any path added there is protected too${NC}"
 
     local total_protected=$((${#selected_patterns[@]} + ${#custom_patterns[@]}))
     local -a summary_lines=()
-    summary_lines+=("Whitelist Updated")
+    summary_lines+=("$(mole_t 'Whitelist Updated')")
     if [[ ${#custom_patterns[@]} -gt 0 ]]; then
-        summary_lines+=("Protected ${#selected_patterns[@]} predefined + ${#custom_patterns[@]} custom patterns")
+        summary_lines+=("$(mole_t 'Protected ')${#selected_patterns[@]}$(mole_t ' predefined + ')${#custom_patterns[@]}$(mole_t ' custom patterns')")
     else
-        summary_lines+=("Protected ${total_protected} caches")
+        summary_lines+=("$(mole_t 'Protected ')${total_protected}$(mole_t ' caches')")
     fi
     local display_config
     display_config=$(mole_tilde_path "$active_config_file")
-    summary_lines+=("Config: ${GRAY}${display_config}${NC}")
+    summary_lines+=("$(mole_t 'Config: ')${GRAY}${display_config}${NC}")
 
     print_summary_block "${summary_lines[@]}"
     printf '\n'

@@ -16,6 +16,7 @@ import (
 	"github.com/charmbracelet/colorprofile"
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
+	"github.com/tw93/mole/internal/i18n"
 )
 
 const (
@@ -260,7 +261,7 @@ func (m model) View() tea.View {
 
 func (m model) renderView() string {
 	if !m.schedule.hasSnapshot {
-		return "Loading..."
+		return i18n.T("Loading...")
 	}
 
 	termWidth := m.width
@@ -505,13 +506,13 @@ func parseArgs(args []string, stdout, stderr io.Writer) (int, bool) {
 		return 0, false
 	case err != nil:
 		_, _ = fmt.Fprintln(stderr, err)
-		_, _ = fmt.Fprintln(stderr, "Use 'mo status --help' for usage information")
+		_, _ = fmt.Fprintln(stderr, i18n.T("Use 'mo status --help' for usage information"))
 		return 1, false
 	}
 
 	if err := validateFlags(); err != nil {
 		_, _ = fmt.Fprintln(stderr, err)
-		_, _ = fmt.Fprintln(stderr, "Use 'mo status --help' for usage information")
+		_, _ = fmt.Fprintln(stderr, i18n.T("Use 'mo status --help' for usage information"))
 		return 1, false
 	}
 	return 0, true
@@ -541,7 +542,7 @@ func main() {
 		interval, err := parseWatchInterval(*watchInterval)
 		if err != nil {
 			fmt.Fprintln(os.Stderr, err)
-			fmt.Fprintln(os.Stderr, "Use 'mo status --help' for usage information")
+			fmt.Fprintln(os.Stderr, i18n.T("Use 'mo status --help' for usage information"))
 			os.Exit(1)
 		}
 		runWatchMode(interval)

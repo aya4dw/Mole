@@ -5,10 +5,22 @@
 
 set -euo pipefail
 
+# Freeze the display language before the C locale is forced below and before
+# the root guard prints. i18n.sh is dependency-free and self-guarding; the
+# later common.sh load re-sources it as a no-op. A layout reached through a
+# symlink without lib/ keeps an identity fallback until the real module loads.
+_mole_i18n_lib="$(cd "$(dirname "${BASH_SOURCE[0]}")/../lib/core" 2> /dev/null && pwd || true)/i18n.sh"
+# shellcheck source=lib/core/i18n.sh
+[[ -f "$_mole_i18n_lib" ]] && source "$_mole_i18n_lib"
+unset _mole_i18n_lib
+declare -F mole_t > /dev/null 2>&1 || mole_t() { printf '%s' "${1:-}"; }
+declare -F mole_ln > /dev/null 2>&1 || mole_ln() { printf '%s\n' "${1:-}"; }
+declare -F _mole_i18n_into > /dev/null 2>&1 || _mole_i18n_into() { printf -v "$1" '%s' "${2:-}"; }
+
 # User state and installed tools must never run with inherited root privileges.
 # Individual maintenance operations request administrator access themselves.
 if [[ "$EUID" -eq 0 ]]; then
-    printf '%s\n' 'Run Mole without sudo; it requests administrator access when needed.' >&2
+    printf '%s\n' "$(mole_t 'Run Mole without sudo; it requests administrator access when needed.')" >&2
     exit 1
 fi
 
@@ -219,7 +231,7 @@ show_critical_disk_analyze_hint() {
     [[ $free_kb -lt $MOLE_DISK_CRITICAL_FREE_KB ]] || return 0
     local used_percent=$(((total_kb - free_kb) * 100 / total_kb))
     [[ $used_percent -ge $MOLE_DISK_CRITICAL_PERCENT ]] || return 0
-    printf '\n%s\n' "${YELLOW}${ICON_REVIEW}${NC} Disk still ${used_percent}% full, run ${GRAY}mo analyze${NC} to see the biggest folders"
+    printf '\n%s\n' "${YELLOW}${ICON_REVIEW}${NC} $(mole_t 'Disk still ')${used_percent}$(mole_t '% full, run ')${GRAY}mo analyze${NC}$(mole_t ' to see the biggest folders')"
 }
 
 # shellcheck disable=SC2329
@@ -502,14 +514,14 @@ emit_deduplicated_dry_run_ledger() {
 
 write_clean_preview_header() {
     cat > "$EXPORT_LIST_FILE" << EOF
-# Mole Cleanup Preview - $(date '+%Y-%m-%d %H:%M:%S')
+# $(mole_t 'Mole Cleanup Preview') - $(date '+%Y-%m-%d %H:%M:%S')
 #
-# How to protect files:
-# 1. Run mo clean --whitelist and press Enter to save your selections
-# 2. Append paths below to ~/.config/mole/whitelist, one per line
-# A saved file replaces optional defaults; built-in safety protections still apply.
+# $(mole_t 'How to protect files:')
+# $(mole_t '1. Run mo clean --whitelist and press Enter to save your selections')
+# $(mole_t '2. Append paths below to ~/.config/mole/whitelist, one per line')
+# $(mole_t 'A saved file replaces optional defaults; built-in safety protections still apply.')
 #
-# Example:
+# $(mole_t 'Example:')
 #   /Users/*/Library/Caches/com.example.app
 #
 
@@ -548,12 +560,12 @@ render_clean_preview_from_ledger() {
             [[ "$size_kb" =~ ^[0-9]+$ ]] || size_kb=0
             [[ "$count" =~ ^[0-9]+$ && "$count" -gt 0 ]] || count=1
             local item_note=""
-            [[ "$count" -gt 1 ]] && item_note=", $count items"
+            [[ "$count" -gt 1 ]] && item_note="$(mole_t ', ')${count}$(mole_t ' items')"
             # A row inside another measured candidate stays visible, so the
             # user can still copy it into the whitelist, but its bytes and
             # items are already in the ancestor's row.
             if [[ -n "$covered_by" ]]; then
-                item_note+=", counted under $covered_by"
+                item_note+="$(mole_t ', counted under ')${covered_by}"
             fi
             if [[ "$size_known" == "true" ]]; then
                 echo "$path  # $(bytes_to_human "$((size_kb * 1024))")$item_note" >> "$EXPORT_LIST_FILE"
@@ -619,7 +631,7 @@ prompt_for_system_clean() {
     local prompt_attempt=0
     mole_report_program_status blocked permission
     while true; do
-        echo -ne "${PURPLE}${ICON_ARROW}${NC} System caches need sudo. ${GREEN}Enter${NC} continue, ${GRAY}Space${NC} skip: "
+        echo -ne "${PURPLE}${ICON_ARROW}${NC} $(mole_t 'System caches need sudo. ')${GREEN}Enter${NC}$(mole_t ' continue, ')${GRAY}$(mole_t 'Space')${NC}$(mole_t ' skip: ') "
 
         local choice
         choice=$(read_clean_sudo_choice)
@@ -627,13 +639,13 @@ prompt_for_system_clean() {
         # ESC aborts, Space skips, Enter (or any typed key, e.g. someone who
         # starts typing their password) proceeds to authentication.
         if [[ "$choice" == "QUIT" ]]; then
-            echo -e " ${GRAY}Canceled${NC}"
+            echo -e " ${GRAY}$(mole_t 'Canceled')${NC}"
             CLEAN_STATUS_ON_SUCCESS=idle
             exit 0
         fi
 
         if [[ "$choice" == "SPACE" ]]; then
-            echo -e " ${GRAY}Skipped${NC}"
+            echo -e " ${GRAY}$(mole_t 'Skipped')${NC}"
             echo ""
             SYSTEM_CLEAN=false
             break
@@ -642,12 +654,12 @@ prompt_for_system_clean() {
             mole_report_program_status blocked auth
             if ensure_sudo_session "System cleanup requires admin access"; then
                 SYSTEM_CLEAN=true
-                echo -e "${GREEN}${ICON_SUCCESS}${NC} Admin access granted"
+                echo -e "${GREEN}${ICON_SUCCESS}${NC} $(mole_t 'Admin access granted')"
                 echo ""
             else
                 SYSTEM_CLEAN=false
                 echo ""
-                echo -e "${YELLOW}Authentication failed${NC}, continuing with user-level cleanup"
+                echo -e "${YELLOW}$(mole_t 'Authentication failed')${NC}$(mole_t ', continuing with user-level cleanup')"
             fi
             break
         elif [[ "$choice" == CHAR:* ]]; then
@@ -660,7 +672,7 @@ prompt_for_system_clean() {
             printf "\r\033[K" # Clear the prompt line
             if ensure_sudo_session_with_password "$typed_password" "System cleanup requires admin access"; then
                 SYSTEM_CLEAN=true
-                echo -e "${GREEN}${ICON_SUCCESS}${NC} Admin access granted"
+                echo -e "${GREEN}${ICON_SUCCESS}${NC} $(mole_t 'Admin access granted')"
                 echo ""
             else
                 unset typed_password password_remainder
@@ -669,12 +681,12 @@ prompt_for_system_clean() {
                 # native sudo -v for standard retries, Touch ID, and real errors.
                 if ensure_sudo_session "System cleanup requires admin access"; then
                     SYSTEM_CLEAN=true
-                    echo -e "${GREEN}${ICON_SUCCESS}${NC} Admin access granted"
+                    echo -e "${GREEN}${ICON_SUCCESS}${NC} $(mole_t 'Admin access granted')"
                     echo ""
                 else
                     SYSTEM_CLEAN=false
                     echo ""
-                    echo -e "${YELLOW}Authentication failed${NC}, continuing with user-level cleanup"
+                    echo -e "${YELLOW}$(mole_t 'Authentication failed')${NC}$(mole_t ', continuing with user-level cleanup')"
                 fi
             fi
             unset typed_password password_remainder
@@ -684,12 +696,12 @@ prompt_for_system_clean() {
             drain_pending_input 0.05
             if [[ $prompt_attempt -ge 2 ]]; then
                 SYSTEM_CLEAN=false
-                echo -e " ${GRAY}Skipped${NC}"
+                echo -e " ${GRAY}$(mole_t 'Skipped')${NC}"
                 echo ""
                 break
             fi
             printf "\r\033[K"
-            echo -e "${YELLOW}${ICON_WARNING}${NC} Press Enter to continue, or Space to skip"
+            echo -e "${YELLOW}${ICON_WARNING}${NC} $(mole_t 'Press Enter to continue, or Space to skip')"
         fi
     done
     mole_report_program_status working
@@ -764,20 +776,22 @@ start_section() {
     TRACK_SECTION=1
     SECTION_ACTIVITY=0
     CURRENT_SECTION="$1"
+    local _section_display=""
+    _mole_i18n_into _section_display "${1:-}"
     if [[ "${IDLE_SECTION_PENDING:-0}" == "1" ]]; then
         # Overwrite the previous idle section's header line in place (the
         # pending flag is only ever set on an interactive ANSI terminal).
         IDLE_SECTION_PENDING=0
-        printf '\033[1A\r\033[2K%b\n' "${PURPLE_BOLD}${ICON_ARROW} $1${NC}"
+        printf '\033[1A\r\033[2K%b\n' "${PURPLE_BOLD}${ICON_ARROW} ${_section_display}${NC}"
     else
         echo ""
-        echo -e "${PURPLE_BOLD}${ICON_ARROW} $1${NC}"
+        echo -e "${PURPLE_BOLD}${ICON_ARROW} ${_section_display}${NC}"
     fi
 
     if [[ "$DRY_RUN" == "true" && -z "${CLEAN_PREVIEW_LEDGER_FILE:-}" ]]; then
         ensure_user_file "$EXPORT_LIST_FILE"
         echo "" >> "$EXPORT_LIST_FILE"
-        echo "=== $1 ===" >> "$EXPORT_LIST_FILE"
+        echo "=== ${_section_display} ===" >> "$EXPORT_LIST_FILE"
     fi
 }
 
@@ -793,7 +807,7 @@ end_section() {
         if [[ -t 1 && "${MO_DEBUG:-}" != "1" ]] && is_ansi_supported 2> /dev/null; then
             IDLE_SECTION_PENDING=1
         else
-            echo -e "  ${GREEN}${ICON_SUCCESS}${NC} Nothing to clean"
+            echo -e "  ${GREEN}${ICON_SUCCESS}${NC} $(mole_t 'Nothing to clean')"
         fi
     else
         IDLE_SECTION_PENDING=0
@@ -1732,9 +1746,14 @@ refuse_cleanup_without_write_access() {
     done
     [[ -n "$refused_target" ]] || return 0
 
-    printf 'mo clean cannot remove files from this shell: writing to %s was refused (%s).\n' "$(mole_tilde_path "$refused_target")" "$refused_reason" >&2
-    printf 'Nothing was removed.' >&2
-    [[ "$refused_reason" == "Read-only file system" ]] || printf ' If this shell runs in a sandbox, run mo clean in your own terminal.' >&2
+    printf '%s%s%s%s%s\n' \
+        "$(mole_t 'mo clean cannot remove files from this shell: writing to ')" \
+        "$(mole_tilde_path "$refused_target")" \
+        "$(mole_t ' was refused (')" \
+        "$refused_reason" \
+        "$(mole_t ').')" >&2
+    printf '%s' "$(mole_t 'Nothing was removed.')" >&2
+    [[ "$refused_reason" == "Read-only file system" ]] || printf '%s' "$(mole_t ' If this shell runs in a sandbox, run mo clean in your own terminal.')" >&2
     printf '\n' >&2
     return 1
 }
@@ -1764,43 +1783,43 @@ start_cleanup() {
     # Both system and external-volume previews publish the same candidate ledger.
     if [[ "$DRY_RUN" == "true" ]]; then
         prepare_clean_preview_file || {
-            echo -e "${YELLOW}${ICON_WARNING}${NC} Unable to create a safe cleanup preview file" >&2
+            echo -e "${YELLOW}${ICON_WARNING}${NC} $(mole_t 'Unable to create a safe cleanup preview file')" >&2
             return 1
         }
         write_clean_preview_header
     fi
     if [[ -n "$EXTERNAL_VOLUME_TARGET" ]]; then
-        echo -e "${PURPLE_BOLD}Clean External Volume${NC}"
+        echo -e "${PURPLE_BOLD}$(mole_t 'Clean External Volume')${NC}"
         echo -e "${GRAY}${EXTERNAL_VOLUME_TARGET}${NC}"
         echo ""
 
         if [[ "$DRY_RUN" == "true" ]]; then
-            echo -e "${YELLOW}Dry Run Mode${NC}, Preview only, no deletions"
+            echo -e "${YELLOW}$(mole_t 'Dry Run Mode')${NC}$(mole_t ', Preview only, no deletions')"
             echo ""
         fi
         SYSTEM_CLEAN=false
         return 0
     fi
 
-    echo -e "${PURPLE_BOLD}Clean Your Mac${NC}"
+    echo -e "${PURPLE_BOLD}$(mole_t 'Clean Your Mac')${NC}"
     echo ""
 
     if [[ "$DRY_RUN" != "true" && -t 0 ]]; then
-        echo -e "${GRAY}${ICON_WARNING} Use --dry-run to preview, --whitelist to manage protected paths${NC}"
+        echo -e "${GRAY}${ICON_WARNING} $(mole_t 'Use --dry-run to preview, --whitelist to manage protected paths')${NC}"
     fi
 
     if [[ "$DRY_RUN" == "true" ]]; then
-        echo -e "${YELLOW}Dry Run Mode${NC}, Preview only, no deletions"
+        echo -e "${YELLOW}$(mole_t 'Dry Run Mode')${NC}$(mole_t ', Preview only, no deletions')"
         echo ""
 
         # Preview system section when sudo is already cached (no password prompt).
         if adopt_sudo_session; then
             SYSTEM_CLEAN=true
-            echo -e "${GREEN}${ICON_SUCCESS}${NC} Admin access available, system preview included"
+            echo -e "${GREEN}${ICON_SUCCESS}${NC} $(mole_t 'Admin access available, system preview included')"
             echo ""
         else
             SYSTEM_CLEAN=false
-            echo -e "${GRAY}${ICON_WARNING} System caches need sudo, run ${NC}sudo -v && mo clean --dry-run${GRAY} for full preview${NC}"
+            echo -e "${GRAY}${ICON_WARNING} $(mole_t 'System caches need sudo, run ')${NC}sudo -v && mo clean --dry-run${GRAY}$(mole_t ' for full preview')${NC}"
             echo ""
         fi
         return
@@ -1809,22 +1828,22 @@ start_cleanup() {
     if [[ -t 0 ]]; then
         if adopt_sudo_session; then
             SYSTEM_CLEAN=true
-            echo -e "${GREEN}${ICON_SUCCESS}${NC} Admin access already available"
+            echo -e "${GREEN}${ICON_SUCCESS}${NC} $(mole_t 'Admin access already available')"
             echo ""
         else
             prompt_for_system_clean
         fi
     else
         echo ""
-        echo "Running in non-interactive mode"
+        mole_ln 'Running in non-interactive mode'
         if adopt_sudo_session; then
             SYSTEM_CLEAN=true
-            echo "  ${ICON_LIST} System-level cleanup enabled, sudo session active"
+            echo "  ${ICON_LIST} $(mole_t 'System-level cleanup enabled, sudo session active')"
         else
             SYSTEM_CLEAN=false
-            echo "  ${ICON_LIST} System-level cleanup skipped, requires sudo"
+            echo "  ${ICON_LIST} $(mole_t 'System-level cleanup skipped, requires sudo')"
         fi
-        echo "  ${ICON_LIST} User-level cleanup will proceed automatically"
+        echo "  ${ICON_LIST} $(mole_t 'User-level cleanup will proceed automatically')"
         echo ""
     fi
 }
@@ -1851,10 +1870,10 @@ perform_cleanup() {
     if [[ -z "$EXTERNAL_VOLUME_TARGET" && "${MOLE_TEST_MODE:-0}" == "1" ]]; then
         test_mode_enabled=true
         if [[ "$DRY_RUN" == "true" ]]; then
-            echo -e "${YELLOW}Dry Run Mode${NC}, Preview only, no deletions"
+            echo -e "${YELLOW}$(mole_t 'Dry Run Mode')${NC}$(mole_t ', Preview only, no deletions')"
             echo ""
         fi
-        echo -e "${GREEN}${ICON_LIST}${NC} User app cache"
+        echo -e "${GREEN}${ICON_LIST}${NC} $(mole_t 'User app cache')"
         if [[ ${#WHITELIST_PATTERNS[@]} -gt 0 ]]; then
             local -a expanded_defaults
             expanded_defaults=()
@@ -1871,11 +1890,11 @@ perform_cleanup() {
                 done
                 [[ "$is_default" == "false" ]] && has_custom=true && break
             done
-            [[ "$has_custom" == "true" ]] && echo -e "${GREEN}${ICON_SUCCESS}${NC} Protected items found"
+            [[ "$has_custom" == "true" ]] && echo -e "${GREEN}${ICON_SUCCESS}${NC} $(mole_t 'Protected items found')"
         fi
         if [[ "$DRY_RUN" == "true" ]]; then
             echo ""
-            echo -e "Potential space: $(colorize_human_size "0.00GB")"
+            echo -e "$(mole_t 'Potential space: ')$(colorize_human_size "0.00GB")"
         fi
         total_items=1
         files_cleaned=0
@@ -1887,14 +1906,14 @@ perform_cleanup() {
             initial_free_space_kb=""
         fi
         initial_free_space_display=$(format_free_space_kb "$initial_free_space_kb")
-        echo -e "${BLUE}${ICON_ADMIN}${NC} $(detect_architecture) | Free space: $initial_free_space_display"
+        echo -e "${BLUE}${ICON_ADMIN}${NC} $(mole_t "$(detect_architecture)") | $(mole_t 'Free space: ')${initial_free_space_display}"
     fi
 
     if [[ "$test_mode_enabled" == "true" ]]; then
         local summary_heading="Test mode complete"
         local -a summary_details
         summary_details=()
-        summary_details+=("Test mode - no actual cleanup performed")
+        summary_details+=("$(mole_t 'Test mode - no actual cleanup performed')")
         print_summary_block "$summary_heading" "${summary_details[@]}"
         printf '\n'
         return 0
@@ -1932,14 +1951,21 @@ perform_cleanup() {
 
         if [[ $custom_count -gt 0 || $predefined_count -gt 0 ]]; then
             local summary=""
-            [[ $predefined_count -gt 0 ]] && summary+="$predefined_count core"
-            [[ $custom_count -gt 0 && $predefined_count -gt 0 ]] && summary+=" + "
-            [[ $custom_count -gt 0 ]] && summary+="$custom_count custom"
-            summary+=" patterns active"
+            if [[ "${MOLE_I18N_LANG:-en}" == "zh" ]]; then
+                [[ $predefined_count -gt 0 ]] && summary+="$predefined_count 条核心规则"
+                [[ $custom_count -gt 0 && $predefined_count -gt 0 ]] && summary+=" + "
+                [[ $custom_count -gt 0 ]] && summary+="$custom_count 条自定义规则"
+                summary+=" 生效"
+            else
+                [[ $predefined_count -gt 0 ]] && summary+="$predefined_count core"
+                [[ $custom_count -gt 0 && $predefined_count -gt 0 ]] && summary+=" + "
+                [[ $custom_count -gt 0 ]] && summary+="$custom_count custom"
+                summary+=" patterns active"
+            fi
 
             # One line: listing every pattern on each preview pushed the
             # cleanup rows a screen down. mo clean --whitelist shows them.
-            echo -e "${BLUE}${ICON_ADMIN}${NC} Whitelist: $summary"
+            echo -e "${BLUE}${ICON_ADMIN}${NC} $(mole_t 'Whitelist: ')${summary}"
         fi
     fi
 
@@ -2128,7 +2154,7 @@ perform_cleanup() {
 
     if [[ "$DRY_RUN" == "true" ]]; then
         # Writing the detailed list took 0.8s for 267 items with nothing on screen.
-        if [[ -t 1 ]]; then start_section_spinner "Preparing summary..."; fi
+        if [[ -t 1 ]]; then start_section_spinner "$(mole_t 'Preparing summary...')"; fi
         render_clean_preview_from_ledger
         stop_section_spinner
     fi
@@ -2169,20 +2195,20 @@ perform_cleanup() {
         local cancel_reason=""
         if mole_rc_timeout "$cleanup_cancel_rc"; then
             if [[ -n "$cancel_source" ]]; then
-                cancel_reason="Cancelled: $cancel_source timed out (exit $cleanup_cancel_rc)."
+                cancel_reason="$(mole_t 'Cancelled: ')${cancel_source}$(mole_t ' timed out (exit ')${cleanup_cancel_rc}$(mole_t ').')"
             else
-                cancel_reason="Cancelled: a scan or size check timed out (exit $cleanup_cancel_rc)."
+                cancel_reason="$(mole_t 'Cancelled: a scan or size check')$(mole_t ' timed out (exit ')${cleanup_cancel_rc}$(mole_t ').')"
             fi
         elif [[ $cleanup_cancel_rc -ge 128 ]]; then
             if [[ -n "$cancel_source" ]]; then
-                cancel_reason="Cancelled: $cancel_source was interrupted (exit $cleanup_cancel_rc)."
+                cancel_reason="$(mole_t 'Cancelled: ')${cancel_source}$(mole_t ' was interrupted (exit ')${cleanup_cancel_rc}$(mole_t ').')"
             else
-                cancel_reason="Cancelled: a cleanup step was interrupted (exit $cleanup_cancel_rc)."
+                cancel_reason="$(mole_t 'Cancelled: a cleanup step')$(mole_t ' was interrupted (exit ')${cleanup_cancel_rc}$(mole_t ').')"
             fi
         else
-            cancel_reason="A required cleanup step failed (exit $cleanup_cancel_rc)."
+            cancel_reason="$(mole_t 'A required cleanup step failed (exit ')${cleanup_cancel_rc}$(mole_t ').')"
         fi
-        summary_details+=("${GRAY}${ICON_WARNING}${NC} $cancel_reason Remaining cleanup was skipped.")
+        summary_details+=("${GRAY}${ICON_WARNING}${NC} $cancel_reason$(mole_t ' Remaining cleanup was skipped.')")
         log_warning_to_file "$cancel_reason Section: ${CURRENT_SECTION:-unknown}."
     fi
 
@@ -2198,7 +2224,7 @@ perform_cleanup() {
         # Refuse it (or a replacement volume) instead of reporting that disk.
         if [[ -n "$target" ]] && ! _mole_path_matches_identity \
             "$target" "$free_space_parent" "$free_space_parent_id" "$free_space_volume_id"; then
-            printf 'Free space: Unknown\n'
+            printf '%s\n' "$(mole_t 'Free space: Unknown')"
             return 0
         fi
 
@@ -2213,7 +2239,7 @@ perform_cleanup() {
         if [[ "$DRY_RUN" != "true" && "$initial_kb" =~ ^[0-9]+$ && "$final_kb" =~ ^[0-9]+$ && "$initial_kb" -ne "$final_kb" ]]; then
             delta_note=" ($(format_free_space_delta_kb "$((final_kb - initial_kb))"))"
         fi
-        printf 'Free space: %s%s\n' "$(format_free_space_kb "$final_kb")" "$delta_note"
+        printf '%s%s%s\n' "$(mole_t 'Free space: ')" "$(format_free_space_kb "$final_kb")" "$delta_note"
     }
 
     # One df row after a real cleanup feeds the Free space line and the
@@ -2237,18 +2263,18 @@ perform_cleanup() {
             else
                 potential_label="$freed_size_human"
             fi
-            local stats="Potential space: $(colorize_human_size "$potential_label")"
+            local stats="$(mole_t 'Potential space: ')$(colorize_human_size "$potential_label")"
             [[ $files_cleaned -gt 0 ]] && stats+=" · $(mole_count_label "$files_cleaned" item)"
             summary_details+=("$stats")
 
             {
                 echo ""
                 echo "# ============================================"
-                echo "# Summary"
+                echo "# $(mole_t 'Summary')"
                 echo "# ============================================"
-                echo "# Potential cleanup: ${potential_label}"
-                echo "# Items: $files_cleaned"
-                echo "# Categories: $total_items"
+                echo "# $(mole_t 'Potential cleanup: ')${potential_label}"
+                echo "# $(mole_t 'Items: ')${files_cleaned}"
+                echo "# $(mole_t 'Categories: ')${total_items}"
             } >> "$EXPORT_LIST_FILE"
 
         else
@@ -2256,12 +2282,12 @@ perform_cleanup() {
                 if [[ $total_size_cleaned -gt 0 ]]; then
                     freed_size_human="${freed_size_human}+"
                 else
-                    freed_size_human="Partially measured"
+                    freed_size_human="$(mole_t 'Partially measured')"
                 fi
             fi
             # The free-space line below carries the measured disk change, so
             # this line stays the bytes Mole itself removed (#1023).
-            local summary_line="Removed: $(colorize_human_size "$freed_size_human")"
+            local summary_line="$(mole_t 'Removed: ')$(colorize_human_size "$freed_size_human")"
 
             if [[ $files_cleaned -gt 0 ]]; then
                 summary_line+=" · $(mole_count_label "$files_cleaned" item)"
@@ -2279,14 +2305,14 @@ perform_cleanup() {
             summary_status="info"
             if [[ ${#DEFERRED_CLEANUP_FAMILIES[@]} -gt 0 || ${MOLE_CLEAN_REMOVAL_TIMEOUTS:-0} -gt 0 ]]; then
                 if [[ "$DRY_RUN" == "true" ]]; then
-                    summary_details+=("No additional reclaimable space detected.")
+                    summary_details+=("$(mole_t 'No additional reclaimable space detected.')")
                 else
-                    summary_details+=("No additional space freed.")
+                    summary_details+=("$(mole_t 'No additional space freed.')")
                 fi
             elif [[ "$DRY_RUN" == "true" ]]; then
-                summary_details+=("No significant reclaimable space detected, system already clean.")
+                summary_details+=("$(mole_t 'No significant reclaimable space detected, system already clean.')")
             else
-                summary_details+=("System was already clean; no additional space freed.")
+                summary_details+=("$(mole_t 'System was already clean; no additional space freed.')")
             fi
         fi
         local free_space_line
@@ -2298,9 +2324,9 @@ perform_cleanup() {
     if [[ "$DRY_RUN" == "true" &&
         ($total_size_cleaned -gt 0 || "$DRY_RUN_TOTAL_PARTIAL" == "true" || $files_cleaned -gt 0 || "$EXPORT_LIST_FILE" == /dev/null) ]]; then
         if publish_clean_preview_file; then
-            summary_details+=("Detailed file list: ${GRAY}$CLEAN_PREVIEW_FINAL_FILE${NC}")
+            summary_details+=("$(mole_t 'Detailed file list: ')${GRAY}$CLEAN_PREVIEW_FINAL_FILE${NC}")
         else
-            summary_details+=("Cleanup preview file could not be written safely")
+            summary_details+=("$(mole_t 'Cleanup preview file could not be written safely')")
         fi
     elif [[ "$DRY_RUN" == "true" ]]; then
         publish_clean_preview_file || true
@@ -2312,7 +2338,7 @@ perform_cleanup() {
         debug_log "Deferred while active: $deferred_families"
         # A family skipped during preview can become eligible before cleanup (#2039).
         if [[ "$DRY_RUN" == "true" ]]; then
-            summary_details+=("Skipped in this preview · $deferred_families")
+            summary_details+=("$(mole_t 'Skipped in this preview · ')${deferred_families}")
         fi
     fi
 
@@ -2424,7 +2450,7 @@ main() {
             "--external")
                 shift
                 if [[ $# -eq 0 ]]; then
-                    echo "Missing path for --external" >&2
+                    mole_ln 'Missing path for --external' >&2
                     exit 1
                 fi
                 EXTERNAL_VOLUME_TARGET=$(validate_external_volume_target "$1") || exit 1
@@ -2435,18 +2461,18 @@ main() {
                 exit 0
                 ;;
             "--select" | "--categories" | "--exclude")
-                echo "mo clean $1 was removed in this release." >&2
-                echo "Use 'mo clean --dry-run' to preview cleanup and 'mo clean --whitelist' to protect paths." >&2
+                echo "mo clean $1$(mole_t ' was removed in this release.')" >&2
+                mole_ln "Use 'mo clean --dry-run' to preview cleanup and 'mo clean --whitelist' to protect paths." >&2
                 exit 1
                 ;;
             -*)
-                echo "Unknown option for mo clean: $1" >&2
-                echo "Run 'mo clean --help' for usage." >&2
+                echo "$(mole_t 'Unknown option for mo clean: ')${1}" >&2
+                mole_ln "Run 'mo clean --help' for usage." >&2
                 exit 1
                 ;;
             *)
-                echo "Unexpected argument for mo clean: $1" >&2
-                echo "Run 'mo clean --help' for usage." >&2
+                echo "$(mole_t 'Unexpected argument for mo clean: ')${1}" >&2
+                mole_ln "Run 'mo clean --help' for usage." >&2
                 exit 1
                 ;;
         esac

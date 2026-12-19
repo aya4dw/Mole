@@ -5,10 +5,22 @@
 
 set -euo pipefail
 
+# Freeze the display language before the C locale is forced below and before
+# the root guard prints. i18n.sh is dependency-free and self-guarding; the
+# later common.sh load re-sources it as a no-op. A layout reached through a
+# symlink without lib/ keeps an identity fallback until the real module loads.
+_mole_i18n_lib="$(cd "$(dirname "${BASH_SOURCE[0]}")/../lib/core" 2> /dev/null && pwd || true)/i18n.sh"
+# shellcheck source=lib/core/i18n.sh
+[[ -f "$_mole_i18n_lib" ]] && source "$_mole_i18n_lib"
+unset _mole_i18n_lib
+declare -F mole_t > /dev/null 2>&1 || mole_t() { printf '%s' "${1:-}"; }
+declare -F mole_ln > /dev/null 2>&1 || mole_ln() { printf '%s\n' "${1:-}"; }
+declare -F _mole_i18n_into > /dev/null 2>&1 || _mole_i18n_into() { printf -v "$1" '%s' "${2:-}"; }
+
 # User state and installed tools must never run with inherited root privileges.
 # Individual maintenance operations request administrator access themselves.
 if [[ "$EUID" -eq 0 ]]; then
-    printf '%s\n' 'Run Mole without sudo; it requests administrator access when needed.' >&2
+    printf '%s\n' "$(mole_t 'Run Mole without sudo; it requests administrator access when needed.')" >&2
     exit 1
 fi
 
@@ -48,7 +60,9 @@ start_section() {
     local section_name="$1"
     CURRENT_SECTION="$section_name"
     printf '\n'
-    echo -e "${BLUE}━━━ ${section_name} ━━━${NC}"
+    local _section_display=""
+    _mole_i18n_into _section_display "${section_name:-}"
+    echo -e "${BLUE}━━━ ${_section_display} ━━━${NC}"
 }
 
 end_section() {
@@ -315,19 +329,19 @@ perform_purge() {
 
 # Show help message
 show_help() {
-    echo -e "${PURPLE_BOLD}Mole Purge${NC}, Clean old project build artifacts"
+    echo -e "${PURPLE_BOLD}$(mole_t 'Mole Purge')${NC}$(mole_t ', Clean old project build artifacts')"
     echo ""
-    echo -e "${YELLOW}Usage:${NC} mo purge [options]"
+    echo -e "${YELLOW}$(mole_t 'Usage:')${NC} mo purge [options]"
     echo ""
-    echo -e "${YELLOW}Options:${NC}"
-    echo "  --paths         Edit custom scan directories"
-    echo "  --dry-run       Preview purge actions without making changes"
-    echo "  --include-empty Show zero-size project artifact directories"
-    echo "  --yes           Confirm unattended cleanup of eligible artifacts"
-    echo "  --debug         Enable debug logging"
-    echo "  -h, --help      Show this help message"
+    echo -e "${YELLOW}$(mole_t 'Options:')${NC}"
+    mole_ln '  --paths         Edit custom scan directories'
+    mole_ln '  --dry-run       Preview purge actions without making changes'
+    mole_ln '  --include-empty Show zero-size project artifact directories'
+    mole_ln '  --yes           Confirm unattended cleanup of eligible artifacts'
+    mole_ln '  --debug         Enable debug logging'
+    mole_ln '  -h, --help      Show this help message'
     echo ""
-    echo -e "${YELLOW}Default Paths:${NC}"
+    echo -e "${YELLOW}$(mole_t 'Default Paths:')${NC}"
     for path in "${DEFAULT_PURGE_SEARCH_PATHS[@]}"; do
         echo "  * $path"
     done
@@ -360,8 +374,8 @@ main() {
                 export MOLE_PURGE_INCLUDE_EMPTY=1
                 ;;
             *)
-                echo "Unknown option: $arg" >&2
-                echo "Use 'mo purge --help' for usage information" >&2
+                echo "$(mole_t 'Unknown option: ')${arg}" >&2
+                mole_ln "Use 'mo purge --help' for usage information" >&2
                 exit 1
                 ;;
         esac

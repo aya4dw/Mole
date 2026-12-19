@@ -94,7 +94,7 @@ opt_diag_family_label() {
     case "$1" in
         cloudshell) printf '%s\n' "CloudShell / AliEntSafe" ;;
         syspolicyd) printf '%s\n' "syspolicyd" ;;
-        spotlight) printf '%s\n' "Spotlight indexing" ;;
+        spotlight) printf '%s\n' "$(mole_t 'Spotlight indexing')" ;;
         *) printf '%s\n' "$1" ;;
     esac
 }
@@ -102,13 +102,13 @@ opt_diag_family_label() {
 opt_diag_family_note() {
     case "$1" in
         cloudshell)
-            printf '%s\n' "External enterprise agent pressure detected. Mole will not terminate enterprise security processes; restart or policy checks must happen outside Mole."
+            printf '%s\n' "$(mole_t 'External enterprise agent pressure detected. Mole will not terminate enterprise security processes; restart or policy checks must happen outside Mole.')"
             ;;
         syspolicyd)
-            printf '%s\n' "Gatekeeper and code-signature assessment activity is elevated."
+            printf '%s\n' "$(mole_t 'Gatekeeper and code-signature assessment activity is elevated.')"
             ;;
         spotlight)
-            printf '%s\n' "Metadata indexing or import work is consuming CPU."
+            printf '%s\n' "$(mole_t 'Metadata indexing or import work is consuming CPU.')"
             ;;
         *)
             printf '%s\n' ""
@@ -353,7 +353,7 @@ run_optimize_diagnostics() {
     threshold=$MOLE_OPTIMIZE_DIAG_CPU_THRESHOLD_DEFAULT
 
     echo ""
-    echo -e "${BLUE}Performance diagnosis${NC}"
+    echo -e "${BLUE}$(mole_t 'Performance diagnosis')${NC}"
 
     # Only families that name a cause: Gatekeeper assessment (with its
     # mounted-image offer below), Spotlight indexing and an enterprise agent.
@@ -402,7 +402,7 @@ run_optimize_diagnostics() {
     [[ -n "$vm_out" || -n "$runaway_out" ]] && extra_findings=1
 
     if [[ -z "$primary_family" && "$extra_findings" -eq 0 ]]; then
-        echo -e "  ${GREEN}${ICON_SUCCESS}${NC} No sustained high-CPU bottleneck detected"
+        echo -e "  ${GREEN}${ICON_SUCCESS}${NC} $(mole_t 'No sustained high-CPU bottleneck detected')"
     fi
     [[ -n "$vm_out" ]] && printf '%s\n' "$vm_out"
     [[ -n "$runaway_out" ]] && printf '%s\n' "$runaway_out"
@@ -553,8 +553,10 @@ opt_diag_memory_pressure() {
     # field after the size. 256MB floor: when pressure is spread across
     # mid-size processes there is no 1GB offender, and a 1GB cutoff then
     # named nobody (observed at 97% swap).
-    local line="${YELLOW}${ICON_WARNING}${NC} Memory is tight"
-    local plain="  Memory is tight"
+    local _mem_tight
+    _mem_tight="$(mole_t 'Memory is tight')"
+    local line="${YELLOW}${ICON_WARNING}${NC} ${_mem_tight}"
+    local plain="  ${_mem_tight}"
     local cols="${COLUMNS:-$(tput cols 2> /dev/null || echo 80)}"
     [[ "$cols" =~ ^[0-9]+$ ]] || cols=80
     local holder_kb holder_count holder_name item shown=0

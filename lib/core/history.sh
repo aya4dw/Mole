@@ -907,13 +907,13 @@ history_render_text() {
 
     # Logs from V1.58.0 and earlier can still hold raw control bytes. Every
     # field read from them is printed escaped; --json keeps the stored value.
-    printf '\n%sMole History%s\n\n' "$BLUE" "$NC"
+    printf '\n%s%s%s\n\n' "$BLUE" "$(mole_t 'Mole History')" "$NC"
 
     if [[ "$session_count" -eq 0 ]]; then
-        printf 'Recent sessions\n'
-        printf '  No operation history yet.\n'
+        printf '%s\n' "$(mole_t 'Recent sessions')"
+        printf '  %s\n' "$(mole_t 'No operation history yet.')"
     else
-        printf 'Recent sessions\n'
+        printf '%s\n' "$(mole_t 'Recent sessions')"
         local start=$((session_count - limit))
         [[ "$start" -lt 0 ]] && start=0
         local idx=$((session_count - 1))
@@ -937,21 +937,21 @@ history_render_text() {
             _mole_escape_log_value size "$size"
             history_join_counts "$removed" "$trashed" "$skipped" "$failed" "$rebuilt" "$other" count_text
             if [[ "$failed_tasks" -gt 0 ]]; then
-                count_text+=", $failed_tasks optimize tasks failed"
+                count_text+="$(mole_t ', ')${failed_tasks}$(mole_t ' optimize tasks failed')"
             fi
             if [[ "${HISTORY_SESSION_AMBIGUOUS[$idx]}" == 1 ]]; then
-                count_text+=", legacy run attribution uncertain"
+                count_text+="$(mole_t ', legacy run attribution uncertain')"
             fi
-            [[ -z "$ended" ]] && ended="not ended"
-            printf '  %-10s %s, %s items, %s\n' "$command" "$started" "$items" "$size"
-            printf '             %s, ended %s\n' "$count_text" "$ended"
+            [[ -z "$ended" ]] && ended="$(mole_t 'not ended')"
+            printf '  %-10s %s, %s%s, %s\n' "$command" "$started" "$items" "$(mole_t ' items')" "$size"
+            printf '             %s%s%s\n' "$count_text" "$(mole_t ', ended ')" "$ended"
             idx=$((idx - 1))
         done
     fi
 
-    printf '\nDeletion audit\n'
+    printf '\n%s\n' "$(mole_t 'Deletion audit')"
     if [[ "$deletion_count" -eq 0 ]]; then
-        printf '  No deletion audit entries yet.\n'
+        printf '  %s\n' "$(mole_t 'No deletion audit entries yet.')"
     else
         local start=$((deletion_count - limit))
         [[ "$start" -lt 0 ]] && start=0
@@ -973,7 +973,7 @@ history_render_text() {
         done
     fi
 
-    printf '\nLogs\n'
+    printf '\n%s\n' "$(mole_t 'Logs')"
     printf '  operations: %s\n' "$operations_log"
     printf '  deletions:  %s\n\n' "$deletions_log"
 }

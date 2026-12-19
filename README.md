@@ -166,6 +166,13 @@ Review [SECURITY.md](SECURITY.md) and [SECURITY_AUDIT.md](SECURITY_AUDIT.md) for
 
 Mole runs without configuration. These environment variables adapt it to slow disks, stalled network or cloud mounts; raise a timeout only when Mole reports that a step timed out.
 
+**Interface language**: Mole's menus, help, and prompts follow the system language — Simplified Chinese when the system locale is Chinese, English otherwise. Either can be forced with `MOLE_LANG`:
+
+```bash
+MOLE_LANG=zh mo clean   # Force Chinese
+MOLE_LANG=en mo clean   # Force English
+```
+
 - `MOLE_TIMEOUT_QUICK_DETECT_SEC` (2): command-availability probes
 - `MOLE_TIMEOUT_SHORT_QUERY_SEC` (3): lightweight queries such as `df` and `tmutil status`
 - `MOLE_TIMEOUT_MEDIUM_PROBE_SEC` (5): probes that walk a directory tree or reach the network

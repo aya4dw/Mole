@@ -8,13 +8,24 @@ set -euo pipefail
 # file mktemp already created fail; turn noclobber off as lib/core/base.sh does.
 set +C
 
+# Freeze the display language before the root guard prints. i18n.sh is
+# dependency-free and self-guarding; a curl|bash run without a local lib/
+# keeps an identity fallback (English) instead of failing.
+_mole_i18n_lib="$(cd "$(dirname "${BASH_SOURCE[0]:-.}")/lib/core" 2> /dev/null && pwd || true)/i18n.sh"
+# shellcheck source=lib/core/i18n.sh
+[[ -f "$_mole_i18n_lib" ]] && source "$_mole_i18n_lib"
+unset _mole_i18n_lib
+declare -F mole_t > /dev/null 2>&1 || mole_t() { printf '%s' "${1:-}"; }
+declare -F mole_ln > /dev/null 2>&1 || mole_ln() { printf '%s\n' "${1:-}"; }
+declare -F _mole_i18n_into > /dev/null 2>&1 || _mole_i18n_into() { printf -v "$1" '%s' "${2:-}"; }
+
 # The installed entrypoint refuses to run as root, so a root install would
 # write every file and then fail its own verification probe with the wrong
 # cause. Refuse up front with the same message, before anything is written.
 refuse_root_invocation() {
     local uid="${1:-0}"
     [[ "$uid" -eq 0 ]] || return 0
-    printf '%s\n' 'Run Mole without sudo; it requests administrator access when needed.' >&2
+    printf '%s\n' "$(mole_t 'Run Mole without sudo; it requests administrator access when needed.')" >&2
     return 1
 }
 refuse_root_invocation "${EUID:-0}" || exit 1
@@ -71,12 +82,12 @@ ICON_ADMIN="●"
 ICON_CONFIRM="◎"
 ICON_ERROR="☻"
 
-log_info() { if [[ ${VERBOSE} -eq 1 ]]; then echo -e "${BLUE}$1${NC}"; fi; }
-log_success() { if [[ ${VERBOSE} -eq 1 ]]; then echo -e "${GREEN}${ICON_SUCCESS}${NC} $1"; fi; }
-log_warning() { if [[ ${VERBOSE} -eq 1 ]]; then echo -e "${YELLOW}$1${NC}"; fi; }
-log_error() { echo -e "${YELLOW}${ICON_ERROR}${NC} $1"; }
-log_admin() { if [[ ${VERBOSE} -eq 1 ]]; then echo -e "${BLUE}${ICON_ADMIN}${NC} $1"; fi; }
-log_confirm() { if [[ ${VERBOSE} -eq 1 ]]; then echo -e "${BLUE}${ICON_CONFIRM}${NC} $1"; fi; }
+log_info() { if [[ ${VERBOSE} -eq 1 ]]; then echo -e "${BLUE}$(mole_t "$1")${NC}"; fi; }
+log_success() { if [[ ${VERBOSE} -eq 1 ]]; then echo -e "${GREEN}${ICON_SUCCESS}${NC} $(mole_t "$1")"; fi; }
+log_warning() { if [[ ${VERBOSE} -eq 1 ]]; then echo -e "${YELLOW}$(mole_t "$1")${NC}"; fi; }
+log_error() { echo -e "${YELLOW}${ICON_ERROR}${NC} $(mole_t "$1")"; }
+log_admin() { if [[ ${VERBOSE} -eq 1 ]]; then echo -e "${BLUE}${ICON_ADMIN}${NC} $(mole_t "$1")"; fi; }
+log_confirm() { if [[ ${VERBOSE} -eq 1 ]]; then echo -e "${BLUE}${ICON_CONFIRM}${NC} $(mole_t "$1")"; fi; }
 
 curl_download_with_retry() {
     local url="$1"
@@ -1258,11 +1269,11 @@ check_requirements() {
                 return 0
             fi
 
-            echo -e "${YELLOW}Mole is installed via Homebrew${NC}"
+            echo -e "${YELLOW}$(mole_t 'Mole is installed via Homebrew')${NC}"
             echo ""
-            echo "Choose one:"
-            echo -e "  1. Update via Homebrew: ${GREEN}brew upgrade mole${NC}"
-            echo -e "  2. Switch to manual: ${GREEN}brew uninstall --force mole${NC} then re-run this"
+            mole_ln 'Choose one:'
+            echo -e "  $(mole_t '1. Update via Homebrew: ')${GREEN}brew upgrade mole${NC}"
+            echo -e "  $(mole_t '2. Switch to manual: ')${GREEN}brew uninstall --force mole${NC}$(mole_t ' then re-run this')"
             echo ""
             exit 1
         else
@@ -1729,10 +1740,10 @@ setup_path() {
     if [[ "$INSTALL_DIR" != "/usr/local/bin" ]]; then
         log_warning "$INSTALL_DIR is not in your PATH"
         echo ""
-        echo "To use mole from anywhere, add this line to your shell profile:"
+        mole_ln 'To use mole from anywhere, add this line to your shell profile:'
         echo "export PATH=\"$INSTALL_DIR:\$PATH\""
         echo ""
-        echo "For example, add it to ~/.zshrc or ~/.bash_profile"
+        mole_ln 'For example, add it to ~/.zshrc or ~/.bash_profile'
     fi
 }
 
@@ -1765,27 +1776,27 @@ print_usage_summary() {
     log_confirm "$message"
 
     echo ""
-    echo "Usage:"
+    mole_ln 'Usage:'
     if [[ ":$PATH:" == *":$INSTALL_DIR:"* ]]; then
-        echo "  mo                           # Interactive menu"
-        echo "  mo clean                     # Deep cleanup"
-        echo "  mo uninstall                 # Remove apps + leftovers"
-        echo "  mo optimize                  # Check and maintain system"
-        echo "  mo analyze                   # Explore disk usage"
-        echo "  mo status                    # Monitor system health"
-        echo "  mo touchid                   # Configure Touch ID for sudo"
-        echo "  mo update                    # Update to latest version"
-        echo "  mo --help                    # Show all commands"
+        echo "  mo                           # $(mole_t 'Interactive menu')"
+        echo "  mo clean                     # $(mole_t 'Deep cleanup')"
+        echo "  mo uninstall                 # $(mole_t 'Remove apps + leftovers')"
+        echo "  mo optimize                  # $(mole_t 'Check and maintain system')"
+        echo "  mo analyze                   # $(mole_t 'Explore disk usage')"
+        echo "  mo status                    # $(mole_t 'Monitor system health')"
+        echo "  mo touchid                   # $(mole_t 'Configure Touch ID for sudo')"
+        echo "  mo update                    # $(mole_t 'Update to latest version')"
+        echo "  mo --help                    # $(mole_t 'Show all commands')"
     else
-        echo "  $INSTALL_DIR/mo                           # Interactive menu"
-        echo "  $INSTALL_DIR/mo clean                     # Deep cleanup"
-        echo "  $INSTALL_DIR/mo uninstall                 # Remove apps + leftovers"
-        echo "  $INSTALL_DIR/mo optimize                  # Check and maintain system"
-        echo "  $INSTALL_DIR/mo analyze                   # Explore disk usage"
-        echo "  $INSTALL_DIR/mo status                    # Monitor system health"
-        echo "  $INSTALL_DIR/mo touchid                   # Configure Touch ID for sudo"
-        echo "  $INSTALL_DIR/mo update                    # Update to latest version"
-        echo "  $INSTALL_DIR/mo --help                    # Show all commands"
+        echo "  $INSTALL_DIR/mo                           # $(mole_t 'Interactive menu')"
+        echo "  $INSTALL_DIR/mo clean                     # $(mole_t 'Deep cleanup')"
+        echo "  $INSTALL_DIR/mo uninstall                 # $(mole_t 'Remove apps + leftovers')"
+        echo "  $INSTALL_DIR/mo optimize                  # $(mole_t 'Check and maintain system')"
+        echo "  $INSTALL_DIR/mo analyze                   # $(mole_t 'Explore disk usage')"
+        echo "  $INSTALL_DIR/mo status                    # $(mole_t 'Monitor system health')"
+        echo "  $INSTALL_DIR/mo touchid                   # $(mole_t 'Configure Touch ID for sudo')"
+        echo "  $INSTALL_DIR/mo update                    # $(mole_t 'Update to latest version')"
+        echo "  $INSTALL_DIR/mo --help                    # $(mole_t 'Show all commands')"
     fi
     echo ""
 }
@@ -1941,7 +1952,7 @@ perform_update() {
         else
             log_error "Cannot update Homebrew-managed Mole without full installation"
             echo ""
-            echo "Please update via Homebrew:"
+            mole_ln 'Please update via Homebrew:'
             echo -e "  ${GREEN}brew upgrade mole${NC}"
             exit 1
         fi

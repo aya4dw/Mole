@@ -5,21 +5,34 @@
 
 set -euo pipefail
 
-# User state and installed tools must never run with inherited root privileges.
-# Individual maintenance operations request administrator access themselves.
-if [[ "$EUID" -eq 0 ]]; then
-    printf '%s\n' 'Run Mole without sudo; it requests administrator access when needed.' >&2
-    exit 1
-fi
-
 # Preserve user's locale (including set-vs-unset state) for app display name
-# lookup and non-ASCII matching.
+# lookup and non-ASCII matching. This runs before the i18n load below, which
+# forces LC_ALL=C so bash 3.2 lexes this file safely under multi-byte locales.
 readonly MOLE_UNINSTALL_USER_LC_ALL_SET="${LC_ALL+1}"
 readonly MOLE_UNINSTALL_USER_LC_ALL="${LC_ALL:-}"
 readonly MOLE_UNINSTALL_USER_LC_CTYPE_SET="${LC_CTYPE+1}"
 readonly MOLE_UNINSTALL_USER_LC_CTYPE="${LC_CTYPE:-}"
 readonly MOLE_UNINSTALL_USER_LANG_SET="${LANG+1}"
 readonly MOLE_UNINSTALL_USER_LANG="${LANG:-}"
+
+# Freeze the display language before the C locale is forced below and before
+# the root guard prints. i18n.sh is dependency-free and self-guarding; the
+# later common.sh load re-sources it as a no-op. A layout reached through a
+# symlink without lib/ keeps an identity fallback until the real module loads.
+_mole_i18n_lib="$(cd "$(dirname "${BASH_SOURCE[0]}")/../lib/core" 2> /dev/null && pwd || true)/i18n.sh"
+# shellcheck source=lib/core/i18n.sh
+[[ -f "$_mole_i18n_lib" ]] && source "$_mole_i18n_lib"
+unset _mole_i18n_lib
+declare -F mole_t > /dev/null 2>&1 || mole_t() { printf '%s' "${1:-}"; }
+declare -F mole_ln > /dev/null 2>&1 || mole_ln() { printf '%s\n' "${1:-}"; }
+declare -F _mole_i18n_into > /dev/null 2>&1 || _mole_i18n_into() { printf -v "$1" '%s' "${2:-}"; }
+
+# User state and installed tools must never run with inherited root privileges.
+# Individual maintenance operations request administrator access themselves.
+if [[ "$EUID" -eq 0 ]]; then
+    printf '%s\n' "$(mole_t 'Run Mole without sudo; it requests administrator access when needed.')" >&2
+    exit 1
+fi
 
 # Fix locale issues on non-English systems.
 export LC_ALL=C
@@ -1845,7 +1858,7 @@ _scan_finalize_index() {
     debug_log "Uninstall finalization: metadata refresh begin (elapsed ${SECONDS}s, parent $$)"
     start_uninstall_metadata_refresh "$refresh_file"
     debug_log "Uninstall finalization: metadata refresh launched (elapsed ${SECONDS}s, parent $$)"
-    stop_scan_spinner "Preparing app list..."
+    stop_scan_spinner "$(mole_t 'Preparing app list...')"
     debug_log "Uninstall finalization: spinner stopped (elapsed ${SECONDS}s, parent $$)"
 
     if [[ -f "${temp_file}.sorted" ]]; then
@@ -2031,7 +2044,7 @@ scan_applications() {
         [[ $cache_source_is_temp == true ]] && rm -f "$cache_source" 2> /dev/null || true
         restore_scan_int_trap
         printf "\r\033[K" >&2
-        echo "No applications found to uninstall." >&2
+        mole_ln 'No applications found to uninstall.' >&2
         return 1
     fi
     # Phase 5: parallel metadata resolution for cold rows.
@@ -2050,7 +2063,7 @@ scan_applications() {
 
     if [[ ! -s "$scan_raw_file" ]]; then
         stop_scan_spinner
-        echo "No applications found to uninstall" >&2
+        mole_ln 'No applications found to uninstall' >&2
         rm -f "$scan_inventory_file" "$temp_file" "$scan_raw_file" "$merged_file" "$refresh_file" "$cache_snapshot_file" "$discovered_file" "$cached_rows_file" "$uncached_rows_file" "${temp_file}.sorted" "$spinner_shown_file" 2> /dev/null || true
         [[ $cache_source_is_temp == true ]] && rm -f "$cache_source" 2> /dev/null || true
         restore_scan_int_trap
@@ -2163,7 +2176,7 @@ uninstall_warn_ambiguous_name() {
         IFS='|' read -r _ ambiguous_path _ <<< "${apps_data[$ambiguous_idx]}"
         echo "  $(mole_terminal_safe_text "$ambiguous_path")"
     done
-    echo "Run mo uninstall without a name to choose one, or pass one of these paths."
+    mole_ln 'Run mo uninstall without a name to choose one, or pass one of these paths.'
 }
 
 # A query that starts with /, ./, ../ or ~/ names one bundle by its path, so
@@ -2569,7 +2582,7 @@ uninstall_list_apps() {
 
     local total=${#apps_data[@]}
     if [[ $total -eq 0 ]]; then
-        echo "No applications found."
+        mole_ln 'No applications found.'
         [[ -z "$brew_inventory_dir" ]] || rm -rf -- "$brew_inventory_dir" # SAFE: private read-only Homebrew inventory directory created above
         return 0
     fi
@@ -2627,8 +2640,8 @@ uninstall_list_apps() {
             "$size_display"
     done
 
-    printf '\n%d application(s)  |  Remove with: mo uninstall <UNINSTALL NAME>\n' "$total"
-    printf 'For a name several apps share, run mo uninstall without a name and choose one.\n\n'
+    printf '\n%d%s  |  %s mo uninstall <UNINSTALL NAME>\n' "$total" "$(mole_t ' application(s)')" "$(mole_t 'Remove with:')"
+    printf '%s\n\n' "$(mole_t 'For a name several apps share, run mo uninstall without a name and choose one.')"
     [[ -z "$brew_inventory_dir" ]] || rm -rf -- "$brew_inventory_dir" # SAFE: private read-only Homebrew inventory directory created above
     return 0
 }
@@ -2784,14 +2797,14 @@ main() {
                 list_mode=1
                 ;;
             "--whitelist")
-                echo "Unknown uninstall option: $arg" >&2
-                echo "Whitelist management is currently supported by: mo clean --whitelist / mo optimize --whitelist" >&2
-                echo "Use 'mo uninstall --help' for supported options." >&2
+                echo "$(mole_t 'Unknown uninstall option: ')${arg}" >&2
+                mole_ln 'Whitelist management is currently supported by: mo clean --whitelist / mo optimize --whitelist' >&2
+                mole_ln "Use 'mo uninstall --help' for supported options." >&2
                 exit 1
                 ;;
             -*)
-                echo "Unknown uninstall option: $arg" >&2
-                echo "Use 'mo uninstall --help' for supported options." >&2
+                echo "$(mole_t 'Unknown uninstall option: ')${arg}" >&2
+                mole_ln "Use 'mo uninstall --help' for supported options." >&2
                 exit 1
                 ;;
             *)
@@ -2841,7 +2854,7 @@ main() {
         if [[ ${#selected_apps[@]} -eq 0 ]]; then
             show_cursor
             # An ambiguous name already listed the apps it fits.
-            [[ "$MOLE_UNINSTALL_NAME_AMBIGUOUS" == true ]] || echo "No matching applications found."
+            [[ "$MOLE_UNINSTALL_NAME_AMBIGUOUS" == true ]] || mole_ln 'No matching applications found.'
             return 1
         fi
 
@@ -2850,7 +2863,7 @@ main() {
         # the preview of what the other names selected.
         [[ "$MOLE_UNINSTALL_NAME_AMBIGUOUS" == true ]] || clear_screen
         local selection_count=${#selected_apps[@]}
-        _uninstall_print_selected_summary "Matched ${selection_count} app(s):"
+        _uninstall_print_selected_summary "$(mole_t 'Matched ')${selection_count}$(mole_t ' app(s):')"
 
         printf '\n'
         # One confirmation, not two: batch_uninstall_applications renders the
@@ -2915,7 +2928,7 @@ main() {
             # static "Preparing app list..." line. Animate that line here until
             # the selector stops the spinner right before its first draw.
             if [[ "${MOLE_ALT_SCREEN_ACTIVE:-}" == "1" ]]; then
-                MOLE_SPINNER_PREFIX="" start_inline_spinner "Preparing app list..."
+                MOLE_SPINNER_PREFIX="" start_inline_spinner "$(mole_t 'Preparing app list...')"
             fi
             cached_apps_file="$apps_file"
             debug_log "Uninstall inventory fingerprint begin (elapsed ${SECONDS}s, parent $$)"
@@ -2971,10 +2984,10 @@ main() {
         printf '\033[2J\033[H' >&2
         local selection_count=${#selected_apps[@]}
         if [[ $selection_count -eq 0 ]]; then
-            echo "No apps selected"
+            mole_ln 'No apps selected'
             continue
         fi
-        _uninstall_print_selected_summary "Selected ${selection_count} apps:"
+        _uninstall_print_selected_summary "$(mole_t 'Selected ')${selection_count}$(mole_t ' apps:')"
 
         batch_uninstall_applications
 
@@ -2992,7 +3005,7 @@ main() {
         local _key=""
         local _pressed=false
         while [[ $_countdown -gt 0 ]]; do
-            printf "\r${GRAY}Press Enter to return to the app list, press q to exit (%d)${NC} " "$_countdown"
+            printf '\r%s' "${GRAY}$(mole_t 'Press Enter to return to the app list, press q to exit (')${_countdown}$(mole_t ')')${NC} "
             if IFS= read -r -s -n1 -t 1 _key 2> /dev/null; then
                 _pressed=true
                 break
