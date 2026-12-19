@@ -268,7 +268,7 @@ load_purge_config() {
             [[ -n "$path" ]] && discovered+=("$path")
         done <<< "$discovery_output"
         if [[ $PURGE_DISCOVERY_STATUS -ne 0 && -z "${_PURGE_DISCOVERY_SILENT:-}" ]]; then
-            echo -e "${YELLOW}${ICON_WARNING}${NC} Project discovery was incomplete; using completed roots without saving them. Run mo purge --paths to review search paths." >&2
+            echo -e "${YELLOW}${ICON_WARNING}${NC} $(mole_t 'Project discovery was incomplete; using completed roots without saving them. Run mo purge --paths to review search paths.')" >&2
         fi
 
         if [[ ${#discovered[@]} -gt 0 ]]; then
@@ -2692,7 +2692,7 @@ select_purge_categories() {
         # Format selected size (stored in KB) using shared display rules.
         local selected_size_human
         selected_size_human=$(bytes_to_human_kb "$selected_size")
-        [[ $selected_unknown -eq 0 ]] || selected_size_human+=" + $selected_unknown unmeasured"
+        [[ $selected_unknown -eq 0 ]] || selected_size_human+=" + ${selected_unknown}$(mole_t ' unmeasured')"
 
         # Show position indicator if scrolling is needed
         local scroll_indicator=""
@@ -2701,8 +2701,8 @@ select_purge_categories() {
             scroll_indicator=" [${current_pos}/${total_items}]"
         fi
 
-        printf "%s${PURPLE_BOLD}%s${NC}\n" "$clear_line" "$(truncate_by_display_width "Select Artifacts to Purge${scroll_indicator}" "$_term_w")"
-        local subtitle="${selected_size_human}, ${selected_count} selected"
+        printf "%s${PURPLE_BOLD}%s${NC}\n" "$clear_line" "$(truncate_by_display_width "$(mole_t 'Select Artifacts to Purge')${scroll_indicator}" "$_term_w")"
+        local subtitle="${selected_size_human}$(mole_t ', ')${selected_count}$(mole_t ' selected')"
         if [[ -n "$search_message" ]]; then
             subtitle="$subtitle · $search_message"
         fi
@@ -2799,19 +2799,19 @@ select_purge_categories() {
             current_full_path="${PURGE_CATEGORY_FULL_PATHS_ARRAY[current_index]}"
         fi
         if [[ -n "$current_full_path" ]]; then
-            printf "%s${GRAY}Path:${NC} %s\n" "$clear_line" "$(compact_purge_menu_path "$current_full_path" "$((_term_w - 6))")"
+            printf "%s${GRAY}$(mole_t 'Path:')${NC} %s\n" "$clear_line" "$(compact_purge_menu_path "$current_full_path" "$((_term_w - 6))")"
             printf "%s\n" "$clear_line"
         fi
 
         # Adaptive footer hints, mirrors menu_paginated.sh pattern
         local _sep=" ${GRAY}|${NC} "
-        local _nav="${GRAY}${ICON_NAV_UP}${ICON_NAV_DOWN} [] Projects / Find${NC}"
-        local _space="${GRAY}Space Select${NC}"
-        local _enter="${GRAY}Enter Confirm${NC}"
-        local _all="${GRAY}A All${NC}"
-        local _invert="${GRAY}I Invert${NC}"
-        local _skip_project="${GRAY}X Skip Project${NC}"
-        local _quit="${GRAY}Q Quit${NC}"
+        local _nav="${GRAY}${ICON_NAV_UP}${ICON_NAV_DOWN} $(mole_t '[] Projects / Find')${NC}"
+        local _space="${GRAY}$(mole_t 'Space Select')${NC}"
+        local _enter="${GRAY}$(mole_t 'Enter Confirm')${NC}"
+        local _all="${GRAY}$(mole_t 'A All')${NC}"
+        local _invert="${GRAY}$(mole_t 'I Invert')${NC}"
+        local _skip_project="${GRAY}$(mole_t 'X Skip Project')${NC}"
+        local _quit="${GRAY}$(mole_t 'Q Quit')${NC}"
 
         # Strip ANSI to measure real length
         _ph_len() { printf "%s" "$1" | LC_ALL=C awk '{gsub(/\033\[[0-9;]*[A-Za-z]/,""); printf "%d", length}'; }
@@ -2832,7 +2832,7 @@ select_purge_categories() {
                     printf "%s${_l2}${NC}\n" "$clear_line"
                 else
                     # Level 3 (minimal): ↑↓ | Enter | X Skip | Q
-                    printf "%s${GRAY}${ICON_NAV_UP}${ICON_NAV_DOWN}${NC}${_sep}${GRAY}Enter${NC}${_sep}${GRAY}X Skip${NC}${_sep}${GRAY}Q${NC}\n" "$clear_line"
+                    printf "%s${GRAY}${ICON_NAV_UP}${ICON_NAV_DOWN}${NC}${_sep}${GRAY}Enter${NC}${_sep}${GRAY}$(mole_t 'X Skip')${NC}${_sep}${GRAY}Q${NC}\n" "$clear_line"
                 fi
             fi
         fi
@@ -3008,11 +3008,11 @@ confirm_purge_cleanup() {
 
     if [[ $cloud_count -gt 0 ]]; then
         echo ""
-        echo -e "${YELLOW}${ICON_WARNING}${NC} Cloud-synced artifacts may also be removed from other devices."
-        echo -e "${GRAY}Use 'mo purge --paths' to exclude cloud storage roots.${NC}"
+        echo -e "${YELLOW}${ICON_WARNING}${NC} $(mole_t 'Cloud-synced artifacts may also be removed from other devices.')"
+        echo -e "${GRAY}$(mole_t "Use 'mo purge --paths' to exclude cloud storage roots.")${NC}"
     fi
 
-    echo -ne "${PURPLE}${ICON_ARROW}${NC} Remove ${item_count} ${item_text}, ${size_display}${unknown_hint}  ${GREEN}Enter${NC} confirm, ${GRAY}ESC${NC} cancel: "
+    echo -ne "${PURPLE}${ICON_ARROW}${NC} $(mole_t 'Remove ')${item_count} $(mole_t "$item_text")$(mole_t ', ')${size_display}${unknown_hint}  ${GREEN}Enter${NC}$(mole_t ' confirm, ')${GRAY}ESC${NC}$(mole_t ' cancel: ') "
     drain_pending_input
     local key=""
     if ! IFS= read -r -s -n1 key; then
@@ -3442,9 +3442,9 @@ clean_project_artifacts() {
     if [[ ${#all_found_items[@]} -eq 0 ]]; then
         echo ""
         if [[ "$PURGE_RUN_OUTCOME" == "incomplete" ]]; then
-            echo -e "${GRAY}No artifacts found in the completed project scans${NC}"
+            echo -e "${GRAY}$(mole_t 'No artifacts found in the completed project scans')${NC}"
         else
-            echo -e "${GREEN}${ICON_SUCCESS}${NC} No old project artifacts to clean"
+            echo -e "${GREEN}${ICON_SUCCESS}${NC} $(mole_t 'No old project artifacts to clean')"
         fi
         printf '\n'
         [[ "$PURGE_RUN_OUTCOME" != "incomplete" ]] && PURGE_RUN_OUTCOME="no_candidates"
@@ -3586,7 +3586,7 @@ clean_project_artifacts() {
         echo -e "${YELLOW}${ICON_WARNING}${NC} Could not inspect $(mole_tilde_path "$item"); kept" >&2
     done
     if [[ ${#safe_to_clean[@]} -eq 0 ]]; then
-        echo -e "${GRAY}No eligible project artifacts to purge${NC}"
+        echo -e "${GRAY}$(mole_t 'No eligible project artifacts to purge')${NC}"
         [[ "$PURGE_RUN_OUTCOME" != "incomplete" ]] && PURGE_RUN_OUTCOME="no_candidates"
         return 0
     fi
@@ -3962,7 +3962,7 @@ clean_project_artifacts() {
         _age_secs=$((_now_epoch - _mod_time))
         _age_d=$((_age_secs / 86400))
         if [[ "$activity_state" == "uncertain" ]]; then
-            item_age_labels+=("unknown")
+            item_age_labels+=("$(mole_t 'unknown')")
         elif [[ "$activity_state" == "recent" && $_age_d -ge $MIN_AGE_DAYS ]]; then
             item_age_labels+=("<${MIN_AGE_DAYS}d")
         elif [[ $_age_d -lt 1 ]]; then
@@ -4105,9 +4105,9 @@ clean_project_artifacts() {
     if [[ ${#menu_options[@]} -eq 0 ]]; then
         echo ""
         if [[ "$PURGE_RUN_OUTCOME" == "incomplete" ]]; then
-            echo -e "${YELLOW}No artifacts could be prepared for review${NC}"
+            echo -e "${YELLOW}$(mole_t 'No artifacts could be prepared for review')${NC}"
         else
-            echo -e "${GRAY}No artifacts found to purge${NC}"
+            echo -e "${GRAY}$(mole_t 'No artifacts found to purge')${NC}"
             PURGE_RUN_OUTCOME="no_candidates"
         fi
         printf '\n'
@@ -4164,7 +4164,7 @@ clean_project_artifacts() {
     fi
     if [[ -z "$PURGE_SELECTION_RESULT" ]]; then
         echo ""
-        echo -e "${GRAY}No items selected${NC}"
+        echo -e "${GRAY}$(mole_t 'No items selected')${NC}"
         printf '\n'
         PURGE_CATEGORY_FULL_PATHS_ARRAY=()
         PURGE_CATEGORY_PROJECT_IDS_ARRAY=()

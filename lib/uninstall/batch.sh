@@ -2666,7 +2666,7 @@ _batch_preview_and_confirm() {
     while true; do
         local size_display=$(bytes_to_human "$((total_estimated_size * 1024))")
 
-        echo -e "\n${PURPLE_BOLD}Files to be removed:${NC}"
+        echo -e "\n${PURPLE_BOLD}$(mole_t 'Files to be removed:')${NC}"
 
         local review_index=0
         for detail in "${app_details[@]}"; do
@@ -2696,7 +2696,7 @@ _batch_preview_and_confirm() {
             )
 
             if [[ "$steam_managed" == "true" ]]; then
-                echo -e "  ${YELLOW}${ICON_WARNING}${NC} Steam launcher only; game files managed by Steam are not included"
+                echo -e "  ${YELLOW}${ICON_WARNING}${NC} $(mole_t 'Steam launcher only; game files managed by Steam are not included')"
             fi
             local leftover_note
             for leftover_note in ${leftover_notes[@]+"${leftover_notes[@]}"}; do
@@ -2712,8 +2712,8 @@ _batch_preview_and_confirm() {
             # so only the automatic leftovers sit beside the app.
             _uninstall_print_preview_paths "${_review_auto_files[review_index]}" "  ${GREEN}${ICON_SUCCESS}${NC} " || return $?
             review_index=$((review_index + 1))
-            _uninstall_print_preview_paths "$system_files" "  ${BLUE}${ICON_WARNING}${NC} System: " || return $?
-            _uninstall_print_preview_paths "$review_system_display" "  ${YELLOW}${ICON_WARNING}${NC} Review only: " || return $?
+            _uninstall_print_preview_paths "$system_files" "  ${BLUE}${ICON_WARNING}${NC} $(mole_t 'System: ')" || return $?
+            _uninstall_print_preview_paths "$review_system_display" "  ${YELLOW}${ICON_WARNING}${NC} $(mole_t 'Review only: ')" || return $?
         done
 
         if [[ ${#_review_personal_paths[@]} -gt 0 ]]; then
@@ -2730,22 +2730,22 @@ _batch_preview_and_confirm() {
             # a terminal there is no prompt to press it at.
             local personal_hint=""
             if [[ -t 0 || "${MOLE_TEST_MODE:-0}" == "1" ]]; then
-                personal_hint="${GRAY}, press ${NC}D${GRAY} to choose:${NC}"
+                personal_hint="${GRAY}$(mole_t ', press ')${NC}D${GRAY}$(mole_t ' to choose:')${NC}"
             fi
             if [[ -n "$removed_data" ]]; then
                 if [[ -n "$personal_hint" ]]; then
-                    echo -e "\n${PURPLE_BOLD}Personal data to remove${NC}${personal_hint}"
+                    echo -e "\n${PURPLE_BOLD}$(mole_t 'Personal data to remove')${NC}${personal_hint}"
                     personal_hint=""
                 else
-                    echo -e "\n${PURPLE_BOLD}Personal data to remove:${NC}"
+                    echo -e "\n${PURPLE_BOLD}$(mole_t 'Personal data to remove:')${NC}"
                 fi
                 _uninstall_print_preview_paths "$removed_data" "  ${GREEN}${ICON_SUCCESS}${NC} " || return $?
             fi
             if [[ -n "$kept_data" ]]; then
                 if [[ -n "$personal_hint" ]]; then
-                    echo -e "\n${GRAY}Personal data kept${NC}${personal_hint}"
+                    echo -e "\n${GRAY}$(mole_t 'Personal data kept')${NC}${personal_hint}"
                 else
-                    echo -e "\n${GRAY}Personal data kept:${NC}"
+                    echo -e "\n${GRAY}$(mole_t 'Personal data kept:')${NC}"
                 fi
                 while IFS= read -r personal_path; do
                     local kept_display
@@ -2915,7 +2915,7 @@ _batch_execute_removals() {
             return "$app_plan_rc"
         elif [[ $app_plan_rc -ne 0 ]]; then
             reason="selected app changed after preview"
-            suggestion="Select the app again and review the new removal plan"
+            suggestion="$(mole_t 'Select the app again and review the new removal plan')"
         fi
 
         # Rebuild the exact same-bundle installation snapshot immediately
@@ -2936,7 +2936,7 @@ _batch_execute_removals() {
             if [[ -n "$expected_selector" &&
                 ($selector_rc -ne 0 || "$_MOLE_UNINSTALL_SELECTED_SELECTOR" != "$expected_selector") ]]; then
                 reason="selected app metadata changed after preview"
-                suggestion="Select the app again and review the new removal plan"
+                suggestion="$(mole_t 'Select the app again and review the new removal plan')"
             fi
         fi
         if [[ -z "$reason" ]] && mole_is_reverse_dns_bundle_id "$original_bundle_id"; then
@@ -2946,13 +2946,13 @@ _batch_execute_removals() {
                     "${encoded_live_sibling_fingerprint:-}"
             ); then
                 reason="unable to verify the reviewed app installation set"
-                suggestion="Select the app again and review the new removal plan"
+                suggestion="$(mole_t 'Select the app again and review the new removal plan')"
             elif ! preview_live_sibling_fingerprint=$(
                 _uninstall_live_fingerprint_without_successful_paths \
                     "$preview_live_sibling_fingerprint"
             ); then
                 reason="unable to verify the reviewed app installation set"
-                suggestion="Select the app again and review the new removal plan"
+                suggestion="$(mole_t 'Select the app again and review the new removal plan')"
             fi
 
             local live_sibling_rc=0
@@ -2961,7 +2961,7 @@ _batch_execute_removals() {
             if [[ $live_sibling_rc -eq 0 || $live_sibling_rc -eq 1 ]]; then
                 if [[ "$preview_live_sibling_fingerprint" != "$_MOLE_UNINSTALL_LIVE_SIBLING_FINGERPRINT" ]]; then
                     reason="the app installation set changed after preview"
-                    suggestion="Select the app again and review the new removal plan"
+                    suggestion="$(mole_t 'Select the app again and review the new removal plan')"
                 fi
             elif [[ $live_sibling_rc -lt 128 &&
                 "$sibling_guard" == "guard_login" &&
@@ -2998,7 +2998,7 @@ _batch_execute_removals() {
                 return "$app_plan_rc"
             elif [[ $app_plan_rc -ne 0 ]]; then
                 reason="selected app changed after preview"
-                suggestion="Select the app again and review the new removal plan"
+                suggestion="$(mole_t 'Select the app again and review the new removal plan')"
             fi
         fi
 
@@ -3083,7 +3083,7 @@ _batch_execute_removals() {
                 return "$app_plan_rc"
             elif [[ $app_plan_rc -ne 0 ]]; then
                 reason="selected app changed after preview"
-                suggestion="Select the app again and review the new removal plan"
+                suggestion="$(mole_t 'Select the app again and review the new removal plan')"
             fi
         fi
         if [[ -z "$reason" ]]; then
@@ -3128,7 +3128,7 @@ _batch_execute_removals() {
                             return "$app_plan_rc"
                         elif [[ $app_plan_rc -ne 0 ]]; then
                             reason="selected app changed after preview"
-                            suggestion="Select the app again and review the new removal plan"
+                            suggestion="$(mole_t 'Select the app again and review the new removal plan')"
                         else
                             local removal_rc=0
                             mole_delete "$app_path" "$needs_sudo" \

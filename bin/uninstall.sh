@@ -2347,7 +2347,7 @@ match_apps_by_name() {
                 fi
             else
                 # %s, not echo -e: a typed \c would cut the line short.
-                printf '%b %s\n' "${YELLOW}Warning:${NC}" "No installed application at '$search_term'"
+                printf '%b %s\n' "${YELLOW}$(mole_t 'Warning:')${NC}" "$(mole_t 'No installed application at ')""'""$search_term""'"
             fi
             continue
         fi
@@ -2454,7 +2454,7 @@ match_apps_by_name() {
 
         if [[ "$found" == "false" ]]; then
             # %s, not echo -e: a typed \c would cut the line short.
-            printf '%b %s\n' "${YELLOW}Warning:${NC}" "No application found matching '$search_term'"
+            printf '%b %s\n' "${YELLOW}$(mole_t 'Warning:')${NC}" "$(mole_t 'No application found matching ')""'""$search_term""'"
         fi
     done
 }

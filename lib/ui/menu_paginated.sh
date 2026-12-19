@@ -83,7 +83,7 @@ paginated_multi_select() {
 
     # Validation
     if [[ ${#items[@]} -eq 0 ]]; then
-        echo "No items provided" >&2
+        mole_ln 'No items provided' >&2
         return 1
     fi
 
@@ -667,7 +667,7 @@ paginated_multi_select() {
         local items_shown=$((end_idx - start_idx + 1))
         [[ $items_shown -lt 0 ]] && items_shown=0
         if [[ $visible_total -eq 0 ]]; then
-            printf '%b' "${clear_line}No matches\n" >&2
+            printf '%b' "${clear_line}$(mole_t 'No matches')\n" >&2
             items_shown=1
         fi
         for ((i = items_shown; i < items_per_page; i++)); do

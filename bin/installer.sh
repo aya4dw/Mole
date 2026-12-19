@@ -637,7 +637,7 @@ select_installers() {
             scroll_indicator=" ${GRAY}[${current_pos}/${total_items}]${NC}"
         fi
 
-        printf "${PURPLE_BOLD}Select Installers to Remove${NC}%s ${GRAY}· ${selected_human}, ${selected_count} selected${NC}\n" "$scroll_indicator"
+        printf "${PURPLE_BOLD}$(mole_t 'Select Installers to Remove')${NC}%s ${GRAY}· ${selected_human}$(mole_t ', ')${selected_count}$(mole_t ' selected')${NC}\n" "$scroll_indicator"
         printf "%s\n" "$clear_line"
 
         # Calculate visible range
@@ -662,7 +662,7 @@ select_installers() {
         done
 
         printf "%s\n" "$clear_line"
-        printf "%s${GRAY}${ICON_NAV_UP}${ICON_NAV_DOWN}  |  Space Select  |  Enter Confirm  |  A All  |  I Invert  |  Q Quit${NC}\n" "$clear_line"
+        printf "%s${GRAY}${ICON_NAV_UP}${ICON_NAV_DOWN}  |  $(mole_t 'Space Select')  |  $(mole_t 'Enter Confirm')  |  $(mole_t 'A All')  |  $(mole_t 'I Invert')  |  $(mole_t 'Q Quit')${NC}\n" "$clear_line"
     }
 
     trap restore_terminal EXIT
@@ -953,7 +953,7 @@ delete_selected_installers() {
 
     # Confirm deletion
     echo ""
-    echo -ne "${PURPLE}${ICON_ARROW}${NC} Delete ${#INSTALLER_DELETE_PATHS[@]} installers, ${confirm_human}  ${GREEN}Enter${NC} confirm, ${GRAY}ESC${NC} cancel: "
+    echo -ne "${PURPLE}${ICON_ARROW}${NC} $(mole_t 'Delete ')${#INSTALLER_DELETE_PATHS[@]} $(mole_t 'installers')$(mole_t ', ')${confirm_human}  ${GREEN}Enter${NC}$(mole_t ' confirm, ')${GRAY}ESC${NC}$(mole_t ' cancel: ') "
 
     if ! IFS= read -r -s -n1 confirm; then
         printf '\n'
@@ -1019,7 +1019,7 @@ perform_installers() {
             printf '\nCheck that the scan locations are readable and responsive, then retry mo installer.\n' >&2
             return "$collect_status"
         fi
-        echo -e "${GREEN}${ICON_SUCCESS}${NC} No installer files to clean"
+        echo -e "${GREEN}${ICON_SUCCESS}${NC} $(mole_t 'No installer files to clean')"
         printf '\n'
         return 2 # Nothing to clean
     fi
@@ -1143,7 +1143,7 @@ main() {
     done
 
     if [[ "${MOLE_DRY_RUN:-0}" == "1" ]]; then
-        echo -e "${YELLOW}${ICON_DRY_RUN} DRY RUN MODE${NC}, No installer files will be removed"
+        echo -e "${YELLOW}${ICON_DRY_RUN} $(mole_t 'DRY RUN MODE')${NC}$(mole_t ', ')$(mole_t 'No installer files will be removed')"
         printf '\n'
     fi
 

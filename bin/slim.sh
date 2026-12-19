@@ -889,7 +889,7 @@ select_slim_apps() {
 
     MOLE_SELECTION_RESULT=""
     local rc=0
-    paginated_multi_select "Select apps to slim" "${rows[@]}" || rc=$?
+    paginated_multi_select "$(mole_t 'Select apps to slim')" "${rows[@]}" || rc=$?
     unset MOLE_MENU_META_SIZEKB MOLE_MENU_FILTER_NAMES
     [[ $rc -eq 0 && -n "$MOLE_SELECTION_RESULT" ]]
 }
@@ -899,11 +899,11 @@ confirm_slim_selection() {
     local idx total=0 running=false tag
     local _SLIM_PS_COMMS=""
     _SLIM_PS_COMMS=$(ps -axww -o comm= 2> /dev/null || true)
-    echo -e "\n${PURPLE_BOLD}Apps to slim:${NC}"
+    echo -e "\n${PURPLE_BOLD}$(mole_t 'Apps to slim:')${NC}"
     for idx in "${indices[@]}"; do
         tag=""
         if slim_app_is_running "${SLIM_APP_PATHS[idx]}"; then
-            tag=" ${YELLOW}[Running]${NC}"
+            tag=" ${YELLOW}$(mole_t '[Running]')${NC}"
             running=true
         fi
         printf '%b%s%b\n' "${BLUE}${ICON_CONFIRM}${NC} " "$(mole_terminal_safe_text "${SLIM_APP_NAMES[idx]}")" \
@@ -911,11 +911,11 @@ confirm_slim_selection() {
         total=$((total + SLIM_APP_BYTES[idx]))
     done
     echo ""
-    echo -e "${GRAY}Originals move to the Trash. App updates bring the Intel code back.${NC}"
-    [[ "$running" == false ]] || echo -e "${GRAY}Running apps are skipped, quit them before you confirm.${NC}"
+    echo -e "${GRAY}$(mole_t 'Originals move to the Trash. App updates bring the Intel code back.')${NC}"
+    [[ "$running" == false ]] || echo -e "${GRAY}$(mole_t 'Running apps are skipped, quit them before you confirm.')${NC}"
     local app_text="apps"
     [[ ${#indices[@]} -gt 1 ]] || app_text="app"
-    echo -ne "${PURPLE}${ICON_ARROW}${NC} Slim ${#indices[@]} ${app_text}, $(bytes_to_human "$total")  ${GREEN}Enter${NC} confirm, ${GRAY}ESC${NC} cancel: "
+    echo -ne "${PURPLE}${ICON_ARROW}${NC} $(mole_t 'Slim ')${#indices[@]}$(mole_t " ${app_text}")$(mole_t ', ')$(bytes_to_human "$total")  ${GREEN}Enter${NC}$(mole_t ' confirm, ')${GRAY}ESC${NC}$(mole_t ' cancel: ') "
 
     local confirm
     if ! IFS= read -r -s -n1 confirm; then
@@ -1025,7 +1025,7 @@ main() {
     [[ $rc -eq 0 ]] || return 1
 
     if [[ "${MOLE_DRY_RUN:-0}" == "1" ]]; then
-        echo -e "${YELLOW}${ICON_DRY_RUN} DRY RUN MODE${NC}, No apps will be changed"
+        echo -e "${YELLOW}${ICON_DRY_RUN} $(mole_t 'DRY RUN MODE')${NC}$(mole_t ', ')$(mole_t 'No apps will be changed')"
         printf '\n'
     fi
 
@@ -1035,7 +1035,7 @@ main() {
     [[ -t 1 ]] && stop_inline_spinner
 
     if [[ $collect_rc -ne 0 ]]; then
-        echo -e "${GREEN}${ICON_SUCCESS}${NC} No apps with Intel code to remove"
+        echo -e "${GREEN}${ICON_SUCCESS}${NC} $(mole_t 'No apps with Intel code to remove')"
         return 0
     fi
 

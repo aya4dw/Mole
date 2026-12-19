@@ -183,9 +183,9 @@ paginated_multi_select() {
         printf "${clear_line}${PURPLE_BOLD}%s${NC}  ${GRAY}%d/%d$(mole_t ' selected')${NC}\n" "${title}" "$selected_count" "$total_items" >&2
 
         if [[ $total_items -eq 0 ]]; then
-            printf '%b' "${clear_line}${GRAY}No items available${NC}\n" >&2
+            printf '%b' "${clear_line}${GRAY}$(mole_t 'No items available')${NC}\n" >&2
             printf '%b' "${clear_line}\n" >&2
-            printf '%b' "${clear_line}${GRAY}Q${NC} Quit\n" >&2
+            printf '%b' "${clear_line}${GRAY}Q${NC} $(mole_t 'Quit')\n" >&2
             printf '%b' "${clear_line}" >&2
             return
         fi
